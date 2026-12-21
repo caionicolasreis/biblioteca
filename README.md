@@ -4,14 +4,12 @@ A gestão de minhas leituras era originalmente feita pelo Obsidian com suas Base
 
 Mesmo que eu tenha acesso a ferramentas como SQL, preferi utilizar somente Python e arquivos JSON puramente pelo aprendizado e esporte.
 
-A Biblioteca do Mago pretende ser um sistema que permite inserção, modificação e remoção de leituras; e análise de dados como tempo de leitura médio, taxa de finalização de leituras, e outros.
+A Biblioteca do Mago pretende ser um sistema que permite inserção, modificação e remoção de leituras; e análise de dados como tempo de leitura médio e taxa de finalização de leituras. 
 
 ## Planos
 
 Não pretendo utilizar definitivamente essa ferramenta para gerir minhas leituras. Por isso, não tenho a intenção de adicionar qualquer front-end.
 
-No final desse projeto — quando as ferramentas de análise de dados estiverem concluídas — meu foco será minha ferramenta financeira pessoal: Aerarium.
-
 ## Meu uso de LLMs e agentes
 
-Estou utilizando modelos de linguagem como tutores e em tarefas maçantes as quais já domino (como reorganizar a ordem dos dados JSON). Nesse projeto, tenho preferência por demorar e encontrar soluções medíocres que solicitar código.
+Inicialmente, minha intenção era aprender Python profundamente com projetos diversos. Todavia, meus planos se beneficiam mais de conhecer os fundamentos de programação e de manter meu conhecimento em um nível mais alto de abstração, pensando em estruturas, organização e sistemas. Por isso, a biblioteca, agora, é desenvolvida com agentes e não apenas os tendo como tutores para meu estudo.
