@@ -113,21 +113,40 @@ def carregar_snapshot(dados_atuais, menu = "n", i = 0):
         print(f"Ocorreu um erro durante o carregamento do snapshot {i}:\n\n{e}")
         return
 
+# Definindo a função de verificação de dados vazios
+def verificar_vazia(entradas):
+    """Retorna True quando nenhuma entrada foi carregada."""
+    return not entradas
+
+# Definindo a função de aviso para dados vazios
+def avisar_vazia():
+    """Orienta sobre o arquivo de configurações.
+
+    Apenas imprime a orientação: não encerra o programa nem
+    altera qualquer arquivo."""
+    print("Nenhuma entrada registrada na biblioteca.\n")
+    print("Para alterar o arquivo contendo os dados, "
+          "edite configuracoes.json.\n")
+
 # Preparando pontos para retorno
 # Notei que esse bloco imprime mensagens de sucesso mesmo em caso de falhas. Falta error handling...
 dados = carregar()
-print(f"Biblioteca carregada com sucesso a partir de {biblioteca.resolve()}.")
+print(f"Biblioteca carregada com sucesso a partir de {biblioteca.resolve()}.\n")
+vazia = verificar_vazia(dados)
+if vazia:
+    avisar_vazia()
 snapshots = []
 criar_snapshot(dados, snapshots)
 
 
 # Criando uma exibição dos livros inseridos recentemente na biblioteca
-livros_recentes = []
-for d in dados[-1: -6: -1]: # 5 últimos itens, do mais novo para o mais antigo.
-    livros_recentes.append(f"{d["autor"]} - {d["nome"]}")
-print(f"\nAs aquisições mais recentes da Biblioteca do Mago:\n")
-for lr in livros_recentes:
-    print(f"- {lr}")
+if not vazia:
+    livros_recentes = []
+    for d in dados[-1: -6: -1]: # 5 últimos itens, do mais novo para o mais antigo.
+        livros_recentes.append(f"{d["autor"]} - {d["nome"]}")
+    print(f"\nAs aquisições mais recentes da Biblioteca do Mago:\n")
+    for lr in livros_recentes:
+        print(f"- {lr}")
 
 # Variáveis utilizadas em diversas funções
 mensagem_salvar = '\nUtilize a função "salvar_modificacoes()" para tornar as modificações permanentes.'
