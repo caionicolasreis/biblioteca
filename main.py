@@ -15,7 +15,35 @@ print("Bem vindo a Biblioteca do Mago, o Inefável.\n")
 # O caminho é montado a partir deste arquivo, e não do diretório
 # de trabalho, para o programa encontrar os dados em qualquer pasta.
 raiz = Path(__file__).resolve().parent
-biblioteca = raiz / "dados" / "dados.json"
+pasta_dados = raiz / "dados"
+configuracoes_arquivo = raiz / "configuracoes.json"
+
+# Definindo a função de leitura das configurações, com padrão seguro
+def carregar_configuracoes(arquivo = configuracoes_arquivo):
+    """Lê o arquivo de configurações do Mago.
+
+    Retorna o padrão quando o arquivo não pode ser lido ou o
+    valor de arquivo_de_dados não é um nome de arquivo válido."""
+    padrao = {"arquivo_de_dados": "dados.json"}
+    try:
+        with open(arquivo, "r") as f:
+            config = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"Configurações não lidas ({e}).\n"
+              f"Usando arquivo de dados padrão: dados.json")
+        return padrao
+    if not isinstance(config, dict):
+        return padrao
+    nome = config.get("arquivo_de_dados")
+    if not isinstance(nome, str) or not nome.strip():
+        return padrao
+    if Path(nome).name != nome:
+        return padrao
+    return config
+
+# Definindo o arquivo de dados a partir das configurações
+configuracoes = carregar_configuracoes()
+biblioteca = pasta_dados / configuracoes["arquivo_de_dados"]
 
 # Definindo a função de carregamento
 def carregar(arquivo = biblioteca):
