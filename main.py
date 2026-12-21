@@ -52,11 +52,14 @@ def carregar(arquivo = biblioteca):
     Self-contained com error handling e sys.exit. Termina o programa em qualquer erro."""
     try:
         with open(arquivo, "r") as f:
-            return json.load(f)
+            dados_carregados = json.load(f)
+        print(f"Biblioteca carregada com sucesso a partir de "
+              f"{arquivo.resolve()}.\n")
+        return dados_carregados
     except (OSError) as e:
-        sys.exit(f"Ocorreu um erro durante o carregamento do arquivo: {biblioteca.resolve()}:\n\n{e}")
+        sys.exit(f"Ocorreu um erro durante o carregamento do arquivo: {arquivo.resolve()}:\n\n{e}")
     except json.JSONDecodeError as e:
-        sys.exit(f"{biblioteca.resolve()} corrompido na linha {e.lineno}: {e.msg}")
+        sys.exit(f"{arquivo.resolve()} corrompido na linha {e.lineno}: {e.msg}")
     except Exception as e:
         sys.exit(f"Ocorreu um erro:\n\n{e}")
 
@@ -131,7 +134,6 @@ def avisar_vazia():
 # Preparando pontos para retorno
 # Notei que esse bloco imprime mensagens de sucesso mesmo em caso de falhas. Falta error handling...
 dados = carregar()
-print(f"Biblioteca carregada com sucesso a partir de {biblioteca.resolve()}.\n")
 vazia = verificar_vazia(dados)
 if vazia:
     avisar_vazia()
