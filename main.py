@@ -12,7 +12,10 @@ print("Bem vindo a Biblioteca do Mago, o Inefável.\n")
 
 
 # Carregando dados e preparando pontos para retorno
-biblioteca = Path('data.json')
+# O caminho é montado a partir deste arquivo, e não do diretório
+# de trabalho, para o programa encontrar os dados em qualquer pasta.
+raiz = Path(__file__).resolve().parent
+biblioteca = raiz / "dados" / "dados.json"
 
 # Definindo a função de carregamento
 def carregar(arquivo = biblioteca):
@@ -127,7 +130,7 @@ def para_json(valor):
     else:
         return valor
 
-# Função para inserir novos dados em data.json
+# Função para inserir novos dados em dados.json
 def inserir_dados():
     """Cria e insere nos dados uma nova entrada.
 

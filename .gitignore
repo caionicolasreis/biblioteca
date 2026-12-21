@@ -1,2 +1,3 @@
 # .gitignore
 .idea/
+dados/dados_mago.json
