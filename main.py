@@ -281,6 +281,17 @@ def imprimir_entrada(entrada):
             valor = ", ".join(valor)
         print(f"{chave.capitalize()}: {valor}")
 
+# Definindo a função que extrai a data de registro do id
+def data_de_registro(entrada):
+    """Retorna o instante gravado nos 48 bits iniciais do UUIDv7."""
+    try:
+        milissegundos = uuid.UUID(str(entrada["id"])).int >> 80
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return "data desconhecida"
+    instante = datetime.fromtimestamp(
+        milissegundos / 1000, tz=timezone.utc).astimezone()
+    return instante.isoformat(timespec="milliseconds")
+
 # Definindo a função de correção de datas de uma entrada
 def corrigir_datas(entrada):
     """Edita datas de leituras e pausas até o usuário terminar.
@@ -343,6 +354,77 @@ def corrigir_datas(entrada):
                 pausa[subcampo] = para_json(nova)
         else:
             print("Resposta inválida.")
+
+# Definindo a função de pesquisa de entradas por critérios
+def pesquisar_entrada(nome="", autor="", id="", tags=(),
+                      entradas=None):
+    """Retorna as entradas que atendem a todos os critérios dados.
+
+    Parâmetros:
+        entradas: lista de dicionários, um por entrada, no
+            formato usado na biblioteca (chaves como "id",
+            "nome", "autor" e "tags"). Se for omitida ou
+            None, a pesquisa usa a lista global `dados`;
+            uma lista vazia retorna [].
+        nome, autor, id, tags: critérios opcionais. Critério
+            vazio não filtra; chave ausente numa entrada é
+            tratada como valor vazio. `tags` aceita uma tag
+            em texto ou uma coleção de tags.
+
+    Nome, autor, id e tags são comparados sem caixa e sem
+    espaços nas pontas; com várias tags, a entrada precisa
+    contê-las todas. O retorno é uma lista nova com
+    referências aos dicionários encontrados."""
+    if entradas is None:
+        entradas = dados
+    if isinstance(tags, str):
+        tags = (tags,) if tags else ()
+    nome_chave = str(nome).strip().casefold()
+    autor_chave = str(autor).strip().casefold()
+    id_chave = str(id).strip().casefold()
+    tags_chave = {str(tag).strip().casefold() for tag in tags
+                  if str(tag).strip()}
+    resultados = []
+    for entrada in entradas:
+        if id_chave and str(entrada.get("id", "")).casefold() != id_chave:
+            continue
+        if nome_chave:
+            nome_entrada = str(entrada.get("nome", "")).strip().casefold()
+            if nome_entrada != nome_chave:
+                continue
+        if autor_chave:
+            autor_entrada = str(entrada.get("autor", "")).strip().casefold()
+            if autor_entrada != autor_chave:
+                continue
+        if tags_chave:
+            tags_entrada = entrada.get("tags", [])
+            if not isinstance(tags_entrada, list):
+                continue
+            conjunto = {str(tag).strip().casefold()
+                        for tag in tags_entrada}
+            if not tags_chave.issubset(conjunto):
+                continue
+        resultados.append(entrada)
+    return resultados
+
+# Definindo a função de busca de entradas duplicadas
+def encontrar_duplicatas(entrada, entradas):
+    """Retorna entradas com o mesmo nome e autor da entrada dada."""
+    autor = entrada.get("autor", "").strip().casefold()
+    encontradas = pesquisar_entrada(
+        nome=entrada.get("nome", ""), entradas=entradas)
+    return [e for e in encontradas
+            if e.get("autor", "").strip().casefold() == autor]
+
+# Definindo a função de correção de nome e autor de uma entrada
+def corrigir_identidade(entrada):
+    """Substitui nome e/ou autor; Enter mantém o valor atual."""
+    nome = input(f"Nome [{entrada['nome']}]: ")
+    if nome:
+        entrada["nome"] = nome
+    autor = input(f"Autor [{entrada['autor']}]: ")
+    if autor:
+        entrada["autor"] = autor
 
 # Função para inserir novos dados em dados.json
 def inserir_dados():
@@ -433,6 +515,31 @@ def inserir_dados():
             return
         corrigir_datas(insercao)
         erros = validar_entrada(insercao)
+
+    duplicatas = encontrar_duplicatas(insercao, dados)
+    while duplicatas:
+        print("\nJá existe(m) entrada(s) com o mesmo nome e autor:")
+        for i, duplicata in enumerate(duplicatas, 1):
+            print(f"\nEntrada existente {i}:")
+            imprimir_entrada(duplicata)
+            print(f"Registrado em: {data_de_registro(duplicata)}")
+        while True:
+            resposta = input(
+                "\nManter a inserção mesmo duplicada? "
+                "(s prosseguir, n cancelar, c corrigir nome/autor): ")
+            if resposta == "s":
+                break
+            elif resposta == "n":
+                print("Inserção cancelada.")
+                return
+            elif resposta == "c":
+                corrigir_identidade(insercao)
+                break
+            else:
+                print("Resposta inválida.")
+        if resposta == "s":
+            break
+        duplicatas = encontrar_duplicatas(insercao, dados)
 
     # Confirmando se os dados estão corretos diretamente com o usuário e os inserido caso estejam
     while True:
