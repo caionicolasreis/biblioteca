@@ -1,5 +1,6 @@
 [
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3b6109b2217",
     "nome": "Rápido e Devagar",
     "autor": "Daniel Kahneman",
     "tags": [
@@ -27,6 +28,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3b787e18a87",
     "nome": "1984",
     "autor": "George Orwell",
     "tags": [
@@ -43,6 +45,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3b81b23eb3f",
     "nome": "Duna",
     "autor": "Frank Herbert",
     "tags": [
@@ -64,6 +67,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3b9302c4df7",
     "nome": "Harry Potter e a Pedra Filosofal",
     "autor": "J. K. Rowling",
     "tags": [
@@ -77,6 +81,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3ba799bc828",
     "nome": "Anti Frágil",
     "autor": "Nassim Taleb",
     "tags": [
@@ -106,6 +111,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3bbeaf532a6",
     "nome": "Pensando em Sistemas",
     "autor": "Donella Meadows",
     "tags": [
@@ -124,6 +130,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3bc663a87b7",
     "nome": "Sapiens",
     "autor": "Yuval Noah Harari",
     "tags": [
@@ -133,6 +140,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3bde4af681a",
     "nome": "Crônicas de Luz e Sombra",
     "autor": "Beatriz Lins",
     "tags": [
@@ -165,6 +173,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3be7c67bc72",
     "nome": "Moby Dick",
     "autor": "Herman Melville",
     "tags": [
@@ -198,6 +207,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3bf5ca6c141",
     "nome": "O Pequeno Príncipe",
     "autor": "Antoine de Saint-Exupéry",
     "tags": [
@@ -213,6 +223,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c050e83571",
     "nome": "O Alquimista",
     "autor": "Paulo Coelho",
     "tags": [
@@ -247,6 +258,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c144def92a",
     "nome": "A Metamorfose",
     "autor": "Franz Kafka",
     "tags": [
@@ -267,6 +279,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c2ad94b7d5",
     "nome": "Sobre a Brevidade da Vida",
     "autor": "Sêneca",
     "tags": [
@@ -282,6 +295,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c3fe36f97f",
     "nome": "A Revolução dos Bichos",
     "autor": "George Orwell",
     "tags": [
@@ -297,6 +311,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c40ba1aade",
     "nome": "O Nome do Vento",
     "autor": "Patrick Rothfuss",
     "tags": [
@@ -310,6 +325,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c5e0990964",
     "nome": "Hábitos Atômicos",
     "autor": "James Clear",
     "tags": [
@@ -329,6 +345,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c602cb4341",
     "nome": "O Senhor dos Anéis",
     "autor": "J. R. R. Tolkien",
     "tags": [
@@ -350,6 +367,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c79e8d22bf",
     "nome": "Dom Casmurro",
     "autor": "Machado de Assis",
     "tags": [
@@ -358,6 +376,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c84c5d3084",
     "nome": "Crônicas do Vale Partido",
     "autor": "Helena Vasques",
     "tags": [
@@ -372,6 +391,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3c99c60d1d9",
     "nome": "Sistemas Distribuídos na Prática",
     "autor": "Rafael Duarte",
     "tags": [
@@ -392,6 +412,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3ca39e55e3c",
     "nome": "O Jardim de Vidro",
     "autor": "Mariana Lopes",
     "tags": [
@@ -400,6 +421,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3cb93ae85e4",
     "nome": "Pequeno Tratado de Lógica",
     "autor": "André Sales",
     "tags": [
@@ -413,6 +435,7 @@
     ]
   },
   {
+    "id": "01a29ed8-b663-75eb-b88f-b3ccee1fb8b9",
     "nome": "Maré Alta",
     "autor": "Júlia Prado",
     "tags": [

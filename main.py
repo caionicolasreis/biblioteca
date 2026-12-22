@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import uuid
 from copy import deepcopy
 from datetime import date
 from pathlib import Path
@@ -138,6 +139,8 @@ def normalizar_entradas(entradas):
     O arquivo pode omitir campos ainda não informados; em
     memória, toda entrada passa a ter o mesmo esquema."""
     for entrada in entradas:
+        if not entrada.get("id"):
+            entrada["id"] = str(uuid.uuid7())
         entrada.setdefault("tags", [])
         entrada.setdefault("leituras", [])
         for leitura in entrada["leituras"]:
@@ -197,10 +200,19 @@ def para_json(valor):
 
 # Definindo a função de validação da ordem das datas
 def validar_entrada(entrada):
-    """Confere a ordem cronológica das leituras e pausas.
+    """Confere o id e a ordem cronológica das leituras e pausas.
 
     Retorna uma lista de problemas; lista vazia é entrada válida."""
     erros = []
+    id_valor = entrada.get("id")
+    if not id_valor:
+        erros.append("Entrada sem id")
+    else:
+        try:
+            if uuid.UUID(str(id_valor)).version != 7:
+                erros.append(f"Id não é UUIDv7: {id_valor}")
+        except (ValueError, TypeError, AttributeError):
+            erros.append(f"Id inválido: {id_valor}")
     eventos = []
     leituras = entrada.get("leituras", [])
     for i, leitura in enumerate(leituras, 1):
@@ -246,6 +258,8 @@ def validar_entrada(entrada):
 def imprimir_entrada(entrada):
     """Exibe nome, autor, tags, leituras e pausas registradas."""
     for chave, valor in entrada.items():
+        if chave == "id":
+            continue # Id não faz parte da exibição para o usuário
         if valor is None or valor == []:
             continue # Para evitar impressões de valores não registrados
         if chave == "leituras":
@@ -330,7 +344,7 @@ def inserir_dados():
 
     # Preparando inserção de dados
     # Só entram no registro os campos que receberam algum valor.
-    insercao = {"nome": nome, "autor": autor}
+    insercao = {"id": str(uuid.uuid7()), "nome": nome, "autor": autor}
     if tags:
         insercao["tags"] = tags
     if leituras:
