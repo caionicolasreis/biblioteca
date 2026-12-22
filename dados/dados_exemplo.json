@@ -1,6 +1,6 @@
 [
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3b6109b2217",
+    "id": "0193e0f4-64a4-77a3-a2ea-406e851cd0e7",
     "nome": "Rápido e Devagar",
     "autor": "Daniel Kahneman",
     "tags": [
@@ -28,7 +28,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3b787e18a87",
+    "id": "018cbd31-ebd6-72a3-b488-c4b4571a0b95",
     "nome": "1984",
     "autor": "George Orwell",
     "tags": [
@@ -45,7 +45,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3b81b23eb3f",
+    "id": "0186618b-14dc-7b2c-b5cc-386917e329cd",
     "nome": "Duna",
     "autor": "Frank Herbert",
     "tags": [
@@ -67,7 +67,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3b9302c4df7",
+    "id": "01a18a49-f97b-79d6-bbba-21142ce5ec62",
     "nome": "Harry Potter e a Pedra Filosofal",
     "autor": "J. K. Rowling",
     "tags": [
@@ -81,7 +81,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3ba799bc828",
+    "id": "018d4d16-1277-7f79-b546-725779e734b3",
     "nome": "Anti Frágil",
     "autor": "Nassim Taleb",
     "tags": [
@@ -111,7 +111,16 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3bbeaf532a6",
+    "id": "018145be-19aa-7be4-b666-7e1af3ff9f16",
+    "nome": "Segunda Fundação",
+    "autor": "Isaac Asimov",
+    "tags": [
+      "ficção científica",
+      "literatura"
+    ]
+  },
+  {
+    "id": "01968dca-d1ab-7c4b-8247-0b860102b0a9",
     "nome": "Pensando em Sistemas",
     "autor": "Donella Meadows",
     "tags": [
@@ -130,7 +139,58 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3bc663a87b7",
+    "id": "0194b9e6-283a-7bb8-a3b8-e282149bd683",
+    "nome": "Quincas Borba",
+    "autor": "Machado de Assis",
+    "tags": [
+      "literatura brasileira",
+      "clássico"
+    ],
+    "leituras": [
+      {
+        "inicio": "2025-02-01",
+        "pausas": [
+          {
+            "interrompido": "2025-02-20",
+            "retornado": "2025-03-01"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "01854187-79c4-73a6-bd46-6a7961d0d597",
+    "nome": "Memórias Póstumas de Brás Cubas",
+    "autor": "Machado de Assis",
+    "tags": [
+      "literatura brasileira",
+      "clássico",
+      "sátira"
+    ],
+    "leituras": [
+      {
+        "inicio": "2023-01-10",
+        "fim": "2023-02-20"
+      }
+    ]
+  },
+  {
+    "id": "017e8ea9-ba64-7118-8a97-9a1d086026f4",
+    "nome": "Fundação",
+    "autor": "Isaac Asimov",
+    "tags": [
+      "ficção científica",
+      "literatura"
+    ],
+    "leituras": [
+      {
+        "inicio": "2022-02-01",
+        "fim": "2022-03-15"
+      }
+    ]
+  },
+  {
+    "id": "0189f5dc-d5f0-7b0b-a0d2-8990ed2bc079",
     "nome": "Sapiens",
     "autor": "Yuval Noah Harari",
     "tags": [
@@ -140,7 +200,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3bde4af681a",
+    "id": "018c98f2-ba6e-7fca-b0b1-4acfe90d22f1",
     "nome": "Crônicas de Luz e Sombra",
     "autor": "Beatriz Lins",
     "tags": [
@@ -173,7 +233,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3be7c67bc72",
+    "id": "0176829e-ae4b-70a3-bd11-a184ec6f1190",
     "nome": "Moby Dick",
     "autor": "Herman Melville",
     "tags": [
@@ -207,7 +267,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3bf5ca6c141",
+    "id": "0193c714-f7ec-7762-b1fd-ec3165aa9c8e",
     "nome": "O Pequeno Príncipe",
     "autor": "Antoine de Saint-Exupéry",
     "tags": [
@@ -223,7 +283,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c050e83571",
+    "id": "017f2878-c7be-7635-8c27-403417f5c4c4",
     "nome": "O Alquimista",
     "autor": "Paulo Coelho",
     "tags": [
@@ -258,7 +318,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c144def92a",
+    "id": "018fcbf7-70ae-760d-8d38-8202c50b2501",
     "nome": "A Metamorfose",
     "autor": "Franz Kafka",
     "tags": [
@@ -279,7 +339,49 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c2ad94b7d5",
+    "id": "018f2c1d-bd7d-7348-8b9f-df79812d5a25",
+    "nome": "Filhos de Duna",
+    "autor": "Frank Herbert",
+    "tags": [
+      "literatura",
+      "ficção científica",
+      "política"
+    ],
+    "leituras": [
+      {
+        "inicio": "2024-05-01",
+        "pausas": [
+          {
+            "interrompido": "2024-06-10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "018ddd2e-26eb-755b-8fe6-5fa016ee6481",
+    "nome": "Messias de Duna",
+    "autor": "Frank Herbert",
+    "tags": [
+      "literatura",
+      "ficção científica",
+      "política"
+    ],
+    "leituras": [
+      {
+        "inicio": "2024-03-01",
+        "pausas": [
+          {
+            "interrompido": "2024-03-15",
+            "retornado": "2024-03-22"
+          }
+        ],
+        "fim": "2024-04-18"
+      }
+    ]
+  },
+  {
+    "id": "01906148-aa13-7e66-abaf-ec03f84c9946",
     "nome": "Sobre a Brevidade da Vida",
     "autor": "Sêneca",
     "tags": [
@@ -295,7 +397,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c3fe36f97f",
+    "id": "018d19b5-a3bb-7e37-a0f7-045d466e0636",
     "nome": "A Revolução dos Bichos",
     "autor": "George Orwell",
     "tags": [
@@ -311,7 +413,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c40ba1aade",
+    "id": "01a1c7d9-ac9b-712e-9c26-6a176dffad16",
     "nome": "O Nome do Vento",
     "autor": "Patrick Rothfuss",
     "tags": [
@@ -325,7 +427,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c5e0990964",
+    "id": "01948636-be11-7469-84ed-dc4dc806ab3f",
     "nome": "Hábitos Atômicos",
     "autor": "James Clear",
     "tags": [
@@ -345,7 +447,29 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c602cb4341",
+    "id": "017fd2c6-0764-7eb2-83bd-a535cf8a5d66",
+    "nome": "Fundação e Império",
+    "autor": "Isaac Asimov",
+    "tags": [
+      "ficção científica",
+      "política",
+      "literatura"
+    ],
+    "leituras": [
+      {
+        "inicio": "2022-04-01",
+        "pausas": [
+          {
+            "interrompido": "2022-04-20",
+            "retornado": "2022-05-02"
+          }
+        ],
+        "fim": "2022-05-30"
+      }
+    ]
+  },
+  {
+    "id": "017e4bd4-f0d6-773d-8fa8-7f3cd3095b99",
     "nome": "O Senhor dos Anéis",
     "autor": "J. R. R. Tolkien",
     "tags": [
@@ -367,7 +491,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c79e8d22bf",
+    "id": "01888d9e-4b88-7375-ba33-97ed8a1c2512",
     "nome": "Dom Casmurro",
     "autor": "Machado de Assis",
     "tags": [
@@ -376,7 +500,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c84c5d3084",
+    "id": "0198a07a-c2d2-7bf0-acd6-72995e576e80",
     "nome": "Crônicas do Vale Partido",
     "autor": "Helena Vasques",
     "tags": [
@@ -391,7 +515,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3c99c60d1d9",
+    "id": "0191f841-b3df-741c-a9d4-aebbc6bf81fb",
     "nome": "Sistemas Distribuídos na Prática",
     "autor": "Rafael Duarte",
     "tags": [
@@ -412,7 +536,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3ca39e55e3c",
+    "id": "0198c494-55e3-728a-ade6-1d791087e398",
     "nome": "O Jardim de Vidro",
     "autor": "Mariana Lopes",
     "tags": [
@@ -421,7 +545,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3cb93ae85e4",
+    "id": "01a23e54-3ce4-7227-871a-a58e0c714696",
     "nome": "Pequeno Tratado de Lógica",
     "autor": "André Sales",
     "tags": [
@@ -435,7 +559,7 @@
     ]
   },
   {
-    "id": "01a29ed8-b663-75eb-b88f-b3ccee1fb8b9",
+    "id": "0195cfa5-5151-7009-b791-8e0c3046508f",
     "nome": "Maré Alta",
     "autor": "Júlia Prado",
     "tags": [
