@@ -58,7 +58,7 @@ def carregar(arquivo=biblioteca):
         print(f"Biblioteca carregada com sucesso a partir de "
               f"{arquivo.resolve()}.\n")
         return dados_carregados
-    except (OSError) as e:
+    except OSError as e:
         sys.exit(f"Ocorreu um erro durante o carregamento do arquivo: {arquivo.resolve()}:\n\n{e}")
     except json.JSONDecodeError as e:
         sys.exit(f"{arquivo.resolve()} corrompido na linha {e.lineno}: {e.msg}")
@@ -369,7 +369,7 @@ def corrigir_datas(entrada):
 
 
 # Definindo a função de pesquisa de entradas por critérios
-def pesquisar_entrada(nome="", autor="", id="", tags=(),
+def pesquisar_entrada(nome="", autor="", id_buscado="", tags=(),
                       entradas=None):
     """Retorna as entradas que atendem a todos os critérios dados.
 
@@ -379,12 +379,12 @@ def pesquisar_entrada(nome="", autor="", id="", tags=(),
             "nome", "autor" e "tags"). Se for omitida ou
             None, a pesquisa usa a lista global `dados`;
             uma lista vazia retorna [].
-        nome, autor, id, tags: critérios opcionais. Critério
+        nome, autor, id_buscado, tags: critérios opcionais. Critério
             vazio não filtra; chave ausente numa entrada é
             tratada como valor vazio. `tags` aceita uma tag
             em texto ou uma coleção de tags.
 
-    Nome, autor, id e tags são comparados sem caixa e sem
+    Nome, autor, id_buscado e tags são comparados sem caixa e sem
     espaços nas pontas; com várias tags, a entrada precisa
     contê-las todas. O retorno é uma lista nova com
     referências aos dicionários encontrados."""
@@ -394,7 +394,7 @@ def pesquisar_entrada(nome="", autor="", id="", tags=(),
         tags = (tags,) if tags else ()
     nome_chave = str(nome).strip().casefold()
     autor_chave = str(autor).strip().casefold()
-    id_chave = str(id).strip().casefold()
+    id_chave = str(id_buscado).strip().casefold()
     tags_chave = {str(tag).strip().casefold() for tag in tags
                   if str(tag).strip()}
     resultados = []
@@ -516,7 +516,7 @@ def inserir_dados():
 
     # Preparando inserção de dados
     # Só entram no registro os campos que receberam algum valor.
-    insercao = {"id": str(uuid.uuid7()), "nome": nome, "autor": autor}
+    insercao: dict = {"id": str(uuid.uuid7()), "nome": nome, "autor": autor}
     if tags:
         insercao["tags"] = tags
     if leituras:
@@ -647,6 +647,7 @@ def remover_dados():
                     print(f'{numero}. {candidata["autor"]} - '
                           f'{candidata["nome"]} (registrado em '
                           f'{data_de_registro(candidata)})')
+            numero = 0
             while True:
                 escolha = input(
                     "\nQual candidato deseja remover? (número; "
