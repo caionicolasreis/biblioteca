@@ -1,5 +1,32 @@
 [
   {
+    "nome": "Rápido e Devagar",
+    "autor": "Daniel Kahneman",
+    "tags": [
+      "psicologia",
+      "economia comportamental",
+      "probabilidade"
+    ],
+    "leituras": [
+      {
+        "inicio": "2025-01-05",
+        "pausas": [
+          {
+            "interrompido": "2025-02-01",
+            "retornado": "2025-02-18"
+          },
+          {
+            "interrompido": "2025-04-01",
+            "retornado": "2025-05-12"
+          },
+          {
+            "interrompido": "2025-07-20"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "nome": "1984",
     "autor": "George Orwell",
     "tags": [
@@ -8,10 +35,12 @@
       "literatura inglesa",
       "política"
     ],
-    "inicio": "2024-01-05",
-    "fim": "2024-01-28",
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2024-01-05",
+        "fim": "2024-01-28"
+      }
+    ]
   },
   {
     "nome": "Duna",
@@ -21,10 +50,18 @@
       "ficção científica",
       "política"
     ],
-    "inicio": "2023-03-10",
-    "fim": "2024-02-20",
-    "interrompido": "2023-04-02",
-    "retornado": "2023-09-15"
+    "leituras": [
+      {
+        "inicio": "2023-03-10",
+        "pausas": [
+          {
+            "interrompido": "2023-04-02",
+            "retornado": "2023-09-15"
+          }
+        ],
+        "fim": "2024-02-20"
+      }
+    ]
   },
   {
     "nome": "Harry Potter e a Pedra Filosofal",
@@ -33,10 +70,40 @@
       "literatura",
       "fantasia"
     ],
-    "inicio": "2026-11-01",
-    "fim": null,
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2026-11-01"
+      }
+    ]
+  },
+  {
+    "nome": "Anti Frágil",
+    "autor": "Nassim Taleb",
+    "tags": [
+      "filosofia",
+      "risco",
+      "economia"
+    ],
+    "leituras": [
+      {
+        "inicio": "2024-02-01",
+        "pausas": [
+          {
+            "interrompido": "2024-03-01",
+            "retornado": "2024-03-20"
+          },
+          {
+            "interrompido": "2024-05-10",
+            "retornado": "2024-06-02"
+          },
+          {
+            "interrompido": "2024-08-15",
+            "retornado": "2024-09-01"
+          }
+        ],
+        "fim": "2024-11-20"
+      }
+    ]
   },
   {
     "nome": "Pensando em Sistemas",
@@ -45,10 +112,16 @@
       "sistemas",
       "complexidade"
     ],
-    "inicio": "2025-05-06",
-    "fim": null,
-    "interrompido": "2025-06-18",
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2025-05-06",
+        "pausas": [
+          {
+            "interrompido": "2025-06-18"
+          }
+        ]
+      }
+    ]
   },
   {
     "nome": "Sapiens",
@@ -57,11 +130,72 @@
       "história",
       "antropologia",
       "evolução"
+    ]
+  },
+  {
+    "nome": "Crônicas de Luz e Sombra",
+    "autor": "Beatriz Lins",
+    "tags": [
+      "fantasia",
+      "aventura"
     ],
-    "inicio": null,
-    "fim": null,
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2024-01-10",
+        "pausas": [
+          {
+            "interrompido": "2024-02-01",
+            "retornado": "2024-03-01"
+          },
+          {
+            "interrompido": "2024-04-10",
+            "retornado": "2024-04-25"
+          }
+        ],
+        "fim": "2024-06-30"
+      },
+      {
+        "inicio": "2025-09-01",
+        "pausas": [
+          {
+            "interrompido": "2025-10-15"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "nome": "Moby Dick",
+    "autor": "Herman Melville",
+    "tags": [
+      "literatura",
+      "clássico",
+      "aventura"
+    ],
+    "leituras": [
+      {
+        "inicio": "2021-01-10",
+        "fim": "2021-12-20"
+      },
+      {
+        "inicio": "2023-02-01",
+        "pausas": [
+          {
+            "interrompido": "2023-04-01",
+            "retornado": "2023-04-20"
+          },
+          {
+            "interrompido": "2023-07-10",
+            "retornado": "2023-08-01"
+          },
+          {
+            "interrompido": "2023-10-01",
+            "retornado": "2023-10-15"
+          }
+        ],
+        "fim": "2024-01-30"
+      }
+    ]
   },
   {
     "nome": "O Pequeno Príncipe",
@@ -71,10 +205,46 @@
       "clássico",
       "filosofia"
     ],
-    "inicio": "2025-01-01",
-    "fim": "2025-01-03",
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2025-01-01",
+        "fim": "2025-01-03"
+      }
+    ]
+  },
+  {
+    "nome": "O Alquimista",
+    "autor": "Paulo Coelho",
+    "tags": [
+      "literatura",
+      "filosofia",
+      "espiritualidade"
+    ],
+    "leituras": [
+      {
+        "inicio": "2022-03-01",
+        "pausas": [
+          {
+            "interrompido": "2022-03-20",
+            "retornado": "2022-04-02"
+          },
+          {
+            "interrompido": "2022-05-01",
+            "retornado": "2022-05-09"
+          }
+        ],
+        "fim": "2022-06-15"
+      },
+      {
+        "inicio": "2025-03-01",
+        "pausas": [
+          {
+            "interrompido": "2025-03-15",
+            "retornado": "2025-04-01"
+          }
+        ]
+      }
+    ]
   },
   {
     "nome": "A Metamorfose",
@@ -83,10 +253,18 @@
       "filosofia",
       "clássico"
     ],
-    "inicio": "2024-06-01",
-    "fim": "2024-06-25",
-    "interrompido": "2024-06-05",
-    "retornado": "2024-06-20"
+    "leituras": [
+      {
+        "inicio": "2024-06-01",
+        "pausas": [
+          {
+            "interrompido": "2024-06-05",
+            "retornado": "2024-06-20"
+          }
+        ],
+        "fim": "2024-06-25"
+      }
+    ]
   },
   {
     "nome": "Sobre a Brevidade da Vida",
@@ -96,10 +274,12 @@
       "filosofia",
       "clássico"
     ],
-    "inicio": "2024-07-10",
-    "fim": "2024-07-12",
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2024-07-10",
+        "fim": "2024-07-12"
+      }
+    ]
   },
   {
     "nome": "A Revolução dos Bichos",
@@ -109,10 +289,12 @@
       "literatura",
       "política"
     ],
-    "inicio": "2024-02-02",
-    "fim": "2024-02-09",
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2024-02-02",
+        "fim": "2024-02-09"
+      }
+    ]
   },
   {
     "nome": "O Nome do Vento",
@@ -121,10 +303,11 @@
       "fantasia",
       "literatura"
     ],
-    "inicio": "2026-12-01",
-    "fim": null,
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2026-12-01"
+      }
+    ]
   },
   {
     "nome": "Hábitos Atômicos",
@@ -133,10 +316,17 @@
       "produtividade",
       "psicologia"
     ],
-    "inicio": "2025-02-01",
-    "fim": null,
-    "interrompido": "2025-02-20",
-    "retornado": "2025-08-10"
+    "leituras": [
+      {
+        "inicio": "2025-02-01",
+        "pausas": [
+          {
+            "interrompido": "2025-02-20",
+            "retornado": "2025-08-10"
+          }
+        ]
+      }
+    ]
   },
   {
     "nome": "O Senhor dos Anéis",
@@ -146,10 +336,18 @@
       "aventura",
       "clássico"
     ],
-    "inicio": "2022-01-15",
-    "fim": "2023-06-30",
-    "interrompido": "2022-08-01",
-    "retornado": "2023-01-10"
+    "leituras": [
+      {
+        "inicio": "2022-01-15",
+        "pausas": [
+          {
+            "interrompido": "2022-08-01",
+            "retornado": "2023-01-10"
+          }
+        ],
+        "fim": "2023-06-30"
+      }
+    ]
   },
   {
     "nome": "Dom Casmurro",
@@ -157,11 +355,7 @@
     "tags": [
       "literatura brasileira",
       "clássico"
-    ],
-    "inicio": null,
-    "fim": null,
-    "interrompido": null,
-    "retornado": null
+    ]
   },
   {
     "nome": "Crônicas do Vale Partido",
@@ -170,10 +364,12 @@
       "fantasia",
       "aventura"
     ],
-    "inicio": "2025-09-01",
-    "fim": "2025-09-30",
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2025-09-01",
+        "fim": "2025-09-30"
+      }
+    ]
   },
   {
     "nome": "Sistemas Distribuídos na Prática",
@@ -182,10 +378,18 @@
       "programação",
       "engenharia de software"
     ],
-    "inicio": "2024-10-05",
-    "fim": "2025-03-22",
-    "interrompido": "2024-11-01",
-    "retornado": "2025-02-14"
+    "leituras": [
+      {
+        "inicio": "2024-10-05",
+        "pausas": [
+          {
+            "interrompido": "2024-11-01",
+            "retornado": "2025-02-14"
+          }
+        ],
+        "fim": "2025-03-22"
+      }
+    ]
   },
   {
     "nome": "O Jardim de Vidro",
@@ -193,11 +397,7 @@
     "tags": [
       "poesia",
       "literatura brasileira"
-    ],
-    "inicio": null,
-    "fim": null,
-    "interrompido": null,
-    "retornado": null
+    ]
   },
   {
     "nome": "Pequeno Tratado de Lógica",
@@ -206,10 +406,11 @@
       "filosofia",
       "lógica"
     ],
-    "inicio": "2026-12-15",
-    "fim": null,
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2026-12-15"
+      }
+    ]
   },
   {
     "nome": "Maré Alta",
@@ -218,9 +419,11 @@
       "romance",
       "literatura brasileira"
     ],
-    "inicio": "2025-04-01",
-    "fim": "2025-04-01",
-    "interrompido": null,
-    "retornado": null
+    "leituras": [
+      {
+        "inicio": "2025-04-01",
+        "fim": "2025-04-01"
+      }
+    ]
   }
 ]

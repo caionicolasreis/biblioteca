@@ -131,8 +131,25 @@ def avisar_vazia():
     print("Para alterar o arquivo contendo os dados, "
           "edite configuracoes.json.\n")
 
+# Definindo a função de normalização das entradas
+def normalizar_entradas(entradas):
+    """Completa os padrões das entradas carregadas.
+
+    O arquivo pode omitir campos ainda não informados; em
+    memória, toda entrada passa a ter o mesmo esquema."""
+    for entrada in entradas:
+        entrada.setdefault("tags", [])
+        entrada.setdefault("leituras", [])
+        for leitura in entrada["leituras"]:
+            leitura.setdefault("inicio", None)
+            leitura.setdefault("fim", None)
+            leitura.setdefault("pausas", [])
+            for pausa in leitura["pausas"]:
+                pausa.setdefault("retornado", None)
+
 # Preparando pontos para retorno
 dados = carregar()
+normalizar_entradas(dados)
 vazia = verificar_vazia(dados)
 if vazia:
     avisar_vazia()
@@ -178,61 +195,158 @@ def para_json(valor):
     else:
         return valor
 
+# Definindo a função de validação da ordem das datas
+def validar_entrada(entrada):
+    """Confere a ordem cronológica das leituras e pausas.
+
+    Retorna uma lista de problemas; lista vazia é entrada válida."""
+    erros = []
+    eventos = []
+    leituras = entrada.get("leituras", [])
+    for i, leitura in enumerate(leituras, 1):
+        if not leitura:
+            erros.append(f"Leitura {i} está vazia")
+            continue
+        if leitura.get("inicio"):
+            eventos.append((leitura["inicio"], f"início da leitura {i}"))
+        pausas = leitura.get("pausas", [])
+        for j, pausa in enumerate(pausas, 1):
+            rotulo = f"interrupção {j} da leitura {i}"
+            if pausa.get("interrompido"):
+                eventos.append((pausa["interrompido"], rotulo))
+            else:
+                erros.append(f"Pausa {j} da leitura {i} não tem "
+                             "data de interrupção")
+            if pausa.get("retornado"):
+                eventos.append((pausa["retornado"],
+                                f"retorno da interrupção {j} da leitura {i}"))
+            elif j < len(pausas):
+                erros.append(f"Pausa {j} da leitura {i} está aberta, "
+                             "mas há pausas depois dela")
+        if leitura.get("fim"):
+            eventos.append((leitura["fim"], f"fim da leitura {i}"))
+            if any(not p.get("retornado") for p in pausas):
+                erros.append(f"Leitura {i} tem fim com pausa aberta")
+        if i < len(leituras) and not leitura.get("fim"):
+            erros.append(f"Leitura {i} não foi finalizada antes "
+                         f"da leitura {i + 1}")
+    convertidos = []
+    for texto, rotulo in eventos:
+        try:
+            convertidos.append((date.fromisoformat(texto), rotulo, texto))
+        except (ValueError, TypeError):
+            erros.append(f"Data inválida em {rotulo}: {texto}")
+    for anterior, atual in zip(convertidos, convertidos[1:]):
+        if atual[0] < anterior[0]:
+            erros.append(f"{atual[1]} ({atual[2]}) é anterior a "
+                         f"{anterior[1]} ({anterior[2]})")
+    return erros
+
+# Definindo a função de exibição de uma entrada
+def imprimir_entrada(entrada):
+    """Exibe nome, autor, tags, leituras e pausas registradas."""
+    for chave, valor in entrada.items():
+        if valor is None or valor == []:
+            continue # Para evitar impressões de valores não registrados
+        if chave == "leituras":
+            for i, leitura in enumerate(valor, 1):
+                print(f"Leitura {i}:")
+                for campo, data in leitura.items():
+                    if data is None or data == []:
+                        continue
+                    if campo == "pausas":
+                        for j, pausa in enumerate(data, 1):
+                            itens = ", ".join(
+                                f"{c}: {v}" for c, v in pausa.items()
+                                if v is not None)
+                            print(f"  Pausa {j}: {itens}")
+                    else:
+                        print(f"  {campo.capitalize()}: {data}")
+            continue
+        if isinstance(valor, list):  # Checa se valor é uma lista
+            valor = ", ".join(valor)
+        print(f"{chave.capitalize()}: {valor}")
+
 # Função para inserir novos dados em dados.json
 def inserir_dados():
     """Cria e insere nos dados uma nova entrada.
 
     Não permite saída da função até seu final."""
     # Input dos dados a serem registrados
+    nome = input("Insira o nome do livro: ")
+    autor = input("Insira o autor do livro: ")
+    # Inputs de tags individuais sequencialmente
+    tags = []
+    print("Insira uma tag por vez")
     while True:
-        lido = input("Esse livro já foi lido, mesmo que parcialmente(s/n)?: ")
-        if lido in ("s", "y"): # or não é aplicável - criaria um truthy
-            nome = input("Insira o nome do livro: ")
-            autor = input("Insira o autor do livro: ")
-            # Inputs de tags individuais sequencialmente - procurar uma forma de inserir diversas
-            tags = []
-            print("Insira uma tag por vez")
-            while True:
-                tag = input("Insira uma tag (Enter para sair): ")
-                if tag == "":
-                    break
-                tags.append(tag) # Adiciona uma tag por vez na lista
-            print("Cadastre as datas de leitura em formato ISO (AAAA-MM-DD). "
-                  "Pressione Enter para pular qualquer etapa.")
-            inicio = inserir_data(input("Insira quando iniciou a leitura do livro: "))
-            fim = inserir_data(input("Insira quando finalizou a leitura do livro: "))
-            interrompido = inserir_data(input("Insira quando interrompeu a leitura do livro: "))
-            retornado = inserir_data(input("Insira quando retornou a leitura do livro: "))
+        tag = input("Insira uma tag (Enter para sair): ")
+        if tag == "":
             break
-        elif lido == "n":
-            nome = input("Insira o nome do livro: ")
-            autor = input("Insira o autor do livro: ")
-            tags = []
-            inicio = fim = interrompido = retornado = None
+        tags.append(tag) # Adiciona uma tag por vez na lista
+    print("Cadastre as datas de leitura em formato ISO (AAAA-MM-DD). "
+          "Pressione Enter para pular qualquer etapa.")
+    leituras = []
+    while True:
+        leitura = {}
+        inicio = inserir_data(
+            input("Insira quando iniciou a leitura do livro: "))
+        if inicio is not None:
+            leitura["inicio"] = para_json(inicio)
+        pausas = []
+        while True:
+            interrompido = inserir_data(
+                input("Insira quando interrompeu a leitura do livro: "))
+            if interrompido is None:
+                break
+            pausa = {"interrompido": para_json(interrompido)}
+            retornado = inserir_data(
+                input("Insira quando retornou a leitura do livro: "))
+            if retornado is not None:
+                pausa["retornado"] = para_json(retornado)
+            pausas.append(pausa)
+            if retornado is None:
+                break
+        if pausas:
+            leitura["pausas"] = pausas
+        fim = inserir_data(
+            input("Insira quando finalizou a leitura do livro: "))
+        if fim is not None:
+            leitura["fim"] = para_json(fim)
+        if not leitura:
             break
-        else: # Cobre o caso de respostas vazias; como em um enter acidental
-            print("Resposta inválida.")
+        leituras.append(leitura)
+        continuar = True
+        while True:
+            outra = input("Deseja cadastrar outra leitura deste livro(s/n)?: ")
+            if outra in ("s", "y"):
+                break
+            elif outra == "n":
+                continuar = False
+                break
+            else:
+                print("Resposta inválida.")
+        if not continuar:
+            break
 
     # Preparando inserção de dados
-    insercao = {
-        "nome": nome,
-        "autor": autor,
-        "tags": tags,
-        "inicio": para_json(inicio),
-        "fim": para_json(fim),
-        "interrompido": para_json(interrompido),
-        "retornado": para_json(retornado)
-    }
+    # Só entram no registro os campos que receberam algum valor.
+    insercao = {"nome": nome, "autor": autor}
+    if tags:
+        insercao["tags"] = tags
+    if leituras:
+        insercao["leituras"] = leituras
+
+    erros = validar_entrada(insercao)
+    if erros:
+        print("Dados inválidos, inserção cancelada:")
+        for erro in erros:
+            print(f"- {erro}")
+        return
 
     # Confirmando se os dados estão corretos diretamente com o usuário e os inserido caso estejam
     while True:
         print(f"Os dados que serão cadastrados são:\n")
-        for chave, valor in insercao.items(): # .items() cria uma view com a chave e o valor, permitindo unpacking
-            if valor is None or valor is []:
-                continue # Para evitar impressões de valores não registrados
-            if isinstance(valor, list):  # Checa se valor é uma lista
-                valor = ", ".join(valor) # Exibe uma lista como "valor1, valor2, valor3, ..., valorN"
-            print(f"{chave.capitalize()}: {valor}") # Capitaliza a chave e exibe o valor
+        imprimir_entrada(insercao)
         confirmacao_insercao = input("\nEsses dados inseridos estão corretos(s/n)?: ")
         if confirmacao_insercao in ("s", "y"): # or não é aplicável - criaria um truthy
             dados.append(insercao)
@@ -324,6 +438,19 @@ def remover_dados():
 
 
 
+# Definindo a função de remoção de valores vazios para o arquivo
+def esparsar(valor):
+    """Remove None e listas vazias, preservando o restante.
+
+    Cópia para salvamento: os dados em memória continuam com
+    o esquema completo."""
+    if isinstance(valor, dict):
+        return {chave: esparsar(item) for chave, item in valor.items()
+                if item is not None and item != []}
+    if isinstance(valor, list):
+        return [esparsar(item) for item in valor]
+    return valor
+
 # Salvando dados no JSON da biblioteca
 def salvar_modificacoes(arquivo = biblioteca):
     """Salva as modificações de 'dados' no arquivo da biblioteca.
@@ -333,7 +460,8 @@ def salvar_modificacoes(arquivo = biblioteca):
                                                               # e substitui '.json' por '.json.tmp'
     try:
         with open(tmp, "w") as f:                             # Cria o arquivo temporário
-            json.dump(dados, f, ensure_ascii=False, indent=2) # Preenche o arquivo com 'dados'
+            json.dump(esparsar(dados), f,
+                      ensure_ascii=False, indent=2)
         os.replace(tmp, arquivo)                              # mv. Sem brechas para corrupção.
         print(f"Inserções salvas com sucesso em: {biblioteca.resolve()}")
     except (OSError, TypeError) as e:
