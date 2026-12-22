@@ -132,7 +132,6 @@ def avisar_vazia():
           "edite configuracoes.json.\n")
 
 # Preparando pontos para retorno
-# Notei que esse bloco imprime mensagens de sucesso mesmo em caso de falhas. Falta error handling...
 dados = carregar()
 vazia = verificar_vazia(dados)
 if vazia:
