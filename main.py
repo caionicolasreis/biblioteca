@@ -5,7 +5,7 @@ import os
 import sys
 import uuid
 from copy import deepcopy
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 print("Bem vindo a Biblioteca do Mago, o Inefável.\n")
@@ -281,6 +281,69 @@ def imprimir_entrada(entrada):
             valor = ", ".join(valor)
         print(f"{chave.capitalize()}: {valor}")
 
+# Definindo a função de correção de datas de uma entrada
+def corrigir_datas(entrada):
+    """Edita datas de leituras e pausas até o usuário terminar.
+
+    Enter no número da leitura encerra; Enter na nova data de um
+    campo o remove. Não valida sozinha: quem chama confere o
+    resultado com validar_entrada."""
+    normalizar_entradas([entrada])
+    while True:
+        print("\nDados atuais:")
+        imprimir_entrada(entrada)
+        resposta = input("\nQual leitura deseja corrigir? "
+                         "(número ou Enter para terminar): ")
+        if resposta == "":
+            break
+        try:
+            numero = int(resposta)
+        except ValueError:
+            print("Resposta inválida.")
+            continue
+        if not 1 <= numero <= len(entrada["leituras"]):
+            print("Resposta inválida.")
+            continue
+        leitura = entrada["leituras"][numero - 1]
+        campo = input("Qual campo deseja corrigir? "
+                      "(inicio/fim/pausa): ")
+        if campo in ("inicio", "fim"):
+            nova = inserir_data(input(f"Nova data de {campo} "
+                                      "(Enter remove o campo): "))
+            if nova is None:
+                leitura.pop(campo, None)
+            else:
+                leitura[campo] = para_json(nova)
+        elif campo == "pausa":
+            if not leitura["pausas"]:
+                print("Esta leitura não tem pausas registradas.")
+                continue
+            resposta_pausa = input("Qual pausa deseja corrigir? "
+                                   "(número): ")
+            try:
+                numero_pausa = int(resposta_pausa)
+            except ValueError:
+                print("Resposta inválida.")
+                continue
+            if not 1 <= numero_pausa <= len(leitura["pausas"]):
+                print("Resposta inválida.")
+                continue
+            pausa = leitura["pausas"][numero_pausa - 1]
+            subcampo = input("Qual campo da pausa? "
+                             "(interrompido/retornado): ")
+            if subcampo not in ("interrompido", "retornado"):
+                print("Resposta inválida.")
+                continue
+            nova = inserir_data(
+                input(f"Nova data de {subcampo} "
+                      "(Enter remove o campo): "))
+            if nova is None:
+                pausa.pop(subcampo, None)
+            else:
+                pausa[subcampo] = para_json(nova)
+        else:
+            print("Resposta inválida.")
+
 # Função para inserir novos dados em dados.json
 def inserir_dados():
     """Cria e insere nos dados uma nova entrada.
@@ -351,11 +414,25 @@ def inserir_dados():
         insercao["leituras"] = leituras
 
     erros = validar_entrada(insercao)
-    if erros:
-        print("Dados inválidos, inserção cancelada:")
+    while erros:
+        print("Dados inválidos:")
         for erro in erros:
             print(f"- {erro}")
-        return
+        corrigir = True
+        while True:
+            resposta = input("Deseja corrigir os dados inseridos(s/n)?: ")
+            if resposta in ("s", "y"):
+                break
+            elif resposta == "n":
+                corrigir = False
+                break
+            else:
+                print("Resposta inválida.")
+        if not corrigir:
+            print("Inserção cancelada.")
+            return
+        corrigir_datas(insercao)
+        erros = validar_entrada(insercao)
 
     # Confirmando se os dados estão corretos diretamente com o usuário e os inserido caso estejam
     while True:
