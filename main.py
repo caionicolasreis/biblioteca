@@ -426,6 +426,16 @@ def corrigir_identidade(entrada):
     if autor:
         entrada["autor"] = autor
 
+# Definindo a função de busca do índice de uma entrada pelo id
+def encontrar_indice_por_id(id_buscado, entradas):
+    """Retorna o índice da entrada com o id dado, ou None."""
+    if not id_buscado:
+        return None
+    for i, entrada in enumerate(entradas):
+        if entrada.get("id") == id_buscado:
+            return i
+    return None
+
 # Função para inserir novos dados em dados.json
 def inserir_dados():
     """Cria e insere nos dados uma nova entrada.
@@ -570,53 +580,116 @@ def remover_dados():
     Caso nenhum input seja entregue, nenhum alvo seja encontrado ou o usuário negue a remoção, a função é encerrada.
 
     Limitações conhecidas:
-    - Nào é capaz de discernir entre 2 livros com o mesmo nome e remove apenas o primeiro que encontrar
-    - Não existe funcionalidade para alterar os alvos após input"""
+    - Não existe funcionalidade para alterar os alvos após input
+    - Ids repetidos por edição manual do JSON fazem a remoção
+      pelo id atingir a primeira ocorrência com aquele id"""
 
     # Criação dos alvos para remoção
-    alvos = []        # Lista de alvos
-    print("\nDigite o nome de um livro por vez. Insira um valor vazio para finalizar a inserção.\n")
+    alvos = []        # Lista de critérios de pesquisa
+    print("\nDigite nome e/ou autor do livro a ser removido, "
+          "um alvo por vez.")
+    print("Deixe um campo em branco para pesquisar só pelo outro; "
+          "os dois em branco encerram a inserção de alvos.\n")
     while True:
-        nome = input("Insira o nome do livro a ser removido: ")
-        if nome != "":
-            alvos.append(nome)
-        else:
+        nome = input("Insira o nome do livro a ser removido "
+                     "(Enter vazio se for usar só o autor): ")
+        autor = input("Insira o autor do livro a ser removido "
+                      "(Enter vazio se for usar só o nome): ")
+        if nome == "" and autor == "":
             break
+        alvos.append({"nome": nome, "autor": autor})
 
     # Procura dos alvos dentro dos dados existentes
     encontrado = []     # Lista de dicionários
     nao_encontrado = [] # Lista comum
-    for a in alvos:     # Separa os livros encontrados dos não encontrados e os armazena em listas separadas
-        alvo_individual = a
-        for i, livro in enumerate(dados):
-            if alvo_individual.lower() == livro["nome"].lower():
-                encontrado.append({"i": i, "autor": livro["autor"], "nome": livro["nome"]})
-                break
+    pulados = []        # Nomes encontrados, mas não selecionados
+    ids_selecionados = []
+    for alvo in alvos:
+        rotulo = " - ".join(
+            parte for parte in (alvo["autor"], alvo["nome"]) if parte)
+        candidatas = [
+            livro for livro in pesquisar_entrada(
+                nome=alvo["nome"], autor=alvo["autor"], entradas=dados)
+            if livro.get("id") not in ids_selecionados]
+        if not candidatas:
+            nao_encontrado.append(rotulo)
+            continue
+        if len(candidatas) == 1:
+            escolhida = candidatas[0]
         else:
-            nao_encontrado.append(alvo_individual)
+            print(f"\nForam encontradas {len(candidatas)} entradas "
+                  f"para \"{rotulo}\":")
+            chaves = [(c.get("nome", "").strip().casefold(),
+                       c.get("autor", "").strip().casefold())
+                      for c in candidatas]
+            for numero, candidata in enumerate(candidatas, 1):
+                if chaves.count(chaves[numero - 1]) > 1:
+                    print(f"\nCandidato {numero}:")
+                    imprimir_entrada(candidata)
+                    print(f"Registrado em: {data_de_registro(candidata)}")
+                else:
+                    print(f'{numero}. {candidata["autor"]} - '
+                          f'{candidata["nome"]} (registrado em '
+                          f'{data_de_registro(candidata)})')
+            while True:
+                escolha = input(
+                    "\nQual candidato deseja remover? (número; "
+                    "Enter pula este alvo; cancelar encerra tudo): "
+                ).strip().casefold()
+                if escolha == "":
+                    break
+                if escolha == "cancelar":
+                    print("Remoção cancelada.")
+                    return
+                try:
+                    numero = int(escolha)
+                except ValueError:
+                    print("Resposta inválida.")
+                    continue
+                if 1 <= numero <= len(candidatas):
+                    break
+                print("Resposta inválida.")
+            if escolha == "":
+                pulados.append(rotulo)
+                continue
+            escolhida = candidatas[numero - 1]
+        ids_selecionados.append(escolhida.get("id"))
+        encontrado.append({"id": escolhida.get("id"),
+                           "autor": escolhida["autor"],
+                           "nome": escolhida["nome"]})
 
     # Feedback dos resultados da procura
     cont_remocoes = 0 # Contagem de livros removidos
-    if len(encontrado) == 0:     # Nenhum encontrado, fim de operação
-        print("Nenhum dos livros foi encontrado. Operação encerrada.")
-        return
-    elif len(encontrado) > 0:    # Pelo menos um encontrado
+    if len(encontrado) > 0:    # Pelo menos um encontrado
         print("Foram encontrados os livros:")
         for e_livro in encontrado:
-            print(f"- {e_livro["autor"]} - {e_livro["nome"]}") # Utiliza o nome com a capitalização real
+            print(f'- {e_livro["autor"]} - {e_livro["nome"]} '
+                  f'(registrado em {data_de_registro(e_livro)})')
     if len(nao_encontrado) > 0 : # Pelo menos um não encontrado
         print("\nNÃO foram encontrados os livros:")
         for ne_livro in nao_encontrado: # Utiliza o nome com a capitalização do usuário
             print(f"- {ne_livro}")
+    if len(pulados) > 0: # Encontrados, mas não selecionados
+        print("\nEntradas encontradas, mas não selecionadas:")
+        for p_livro in pulados:
+            print(f"- {p_livro}")
+    if len(encontrado) == 0:     # Nenhum selecionado, fim de operação
+        print("Nenhuma entrada selecionada para remoção. "
+              "Operação encerrada.")
+        return
 
     # Confirmação e remoção dos alvos encontrados
     while True:
         seguir = input("Deseja prosseguir com a remoção dos livros encontrados (s/n)?")
         if seguir in("s", "y"):
-            for i in reversed(encontrado):
-                dados.pop(i["i"]) # Remove o alvo utilizando o índice da variável "encontrado"
+            for id_alvo in ids_selecionados:
+                indice = encontrar_indice_por_id(id_alvo, dados)
+                if indice is None:
+                    continue
+                removida = dados.pop(indice)
                 cont_remocoes += 1
-                print(f"O livro {i["autor"]} - {i["nome"]} foi removido com sucesso.")
+                print(f'O livro {removida["autor"]} - '
+                      f'{removida["nome"]} foi removido com sucesso.')
             break
         elif seguir == "n":
             print("Remoção cancelada.")
