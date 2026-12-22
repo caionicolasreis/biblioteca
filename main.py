@@ -453,6 +453,345 @@ def encontrar_indice_por_id(id_buscado, entradas):
     return None
 
 
+# Funções auxiliares da edição por patch, sem interação
+def _normalizar_indice(valor):
+    """Converte índice inteiro ou texto numérico; senão, None."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, int):
+        return valor
+    if isinstance(valor, str) and valor.strip().isdigit():
+        return int(valor.strip())
+    return None
+
+
+def _valores_de_tags(valores, caminho, erros):
+    """Aceita uma tag ou uma coleção de tags; senão, lista vazia."""
+    if isinstance(valores, str):
+        return [valores]
+    if isinstance(valores, (list, tuple, set)):
+        return list(valores)
+    erros.append(f"{caminho}: esperado texto ou lista de textos")
+    return []
+
+
+def _aplicar_tags(tags_atuais, alteracoes, caminho, erros):
+    """Aplica substituição ou diretivas adicionar/remover às tags."""
+    atuais = list(tags_atuais) if isinstance(tags_atuais, list) else []
+    if alteracoes is None:
+        return []
+    if isinstance(alteracoes, (str, list, tuple, set)):
+        brutos = _valores_de_tags(alteracoes, caminho, erros)
+        resultado, vistos = [], set()
+        for bruto in brutos:
+            if not isinstance(bruto, str) or not bruto.strip():
+                erros.append(f"{caminho}: tag inválida: {bruto!r}")
+                continue
+            chave = bruto.strip().casefold()
+            if chave not in vistos:
+                vistos.add(chave)
+                resultado.append(bruto.strip())
+        return resultado
+    if not isinstance(alteracoes, dict):
+        erros.append(f"{caminho}: esperado lista ou diretivas")
+        return atuais
+    for chave in sorted(set(alteracoes) - {"adicionar", "remover"},
+                        key=str):
+        erros.append(f"{caminho}: diretiva desconhecida: {chave}")
+    resultado = list(atuais)
+    for bruto in _valores_de_tags(alteracoes.get("remover", []),
+                                  f"{caminho}.remover", erros):
+        if not isinstance(bruto, str) or not bruto.strip():
+            erros.append(f"{caminho}.remover: tag inválida: {bruto!r}")
+            continue
+        alvo = bruto.strip().casefold()
+        restantes = [t for t in resultado
+                     if not (isinstance(t, str)
+                             and t.strip().casefold() == alvo)]
+        if len(restantes) == len(resultado):
+            erros.append(f"{caminho}.remover: tag não encontrada: "
+                         f"{bruto}")
+        resultado = restantes
+    for bruto in _valores_de_tags(alteracoes.get("adicionar", []),
+                                  f"{caminho}.adicionar", erros):
+        if not isinstance(bruto, str) or not bruto.strip():
+            erros.append(f"{caminho}.adicionar: tag inválida: {bruto!r}")
+            continue
+        if bruto.strip().casefold() not in {
+            t.strip().casefold() for t in resultado
+            if isinstance(t, str)}:
+            resultado.append(bruto.strip())
+    return resultado
+
+
+def _definir_data(alvo, campo, valor, caminho, erros):
+    """Define uma data opcional; None remove a chave esparsa."""
+    if valor is None:
+        alvo.pop(campo, None)
+    elif isinstance(valor, str):
+        alvo[campo] = valor
+    else:
+        erros.append(f"{caminho}.{campo}: esperado texto ou None")
+
+
+def _validar_nova_pausa(pausa, caminho, erros):
+    """Confere a forma de uma pausa nova ou substituta."""
+    if not isinstance(pausa, dict):
+        erros.append(f"{caminho}: esperado objeto de pausa")
+        return
+    for chave in sorted(set(pausa) - {"interrompido", "retornado"},
+                        key=str):
+        erros.append(f"{caminho}: campo desconhecido: {chave}")
+    for campo in ("interrompido", "retornado"):
+        if campo in pausa and pausa[campo] is not None \
+                and not isinstance(pausa[campo], str):
+            erros.append(f"{caminho}.{campo}: esperado texto ou None")
+    if not pausa.get("interrompido"):
+        erros.append(f"{caminho}: pausa exige a data de interrompido")
+
+
+def _validar_nova_leitura(leitura, caminho, erros):
+    """Confere a forma de uma leitura nova ou substituta."""
+    if not isinstance(leitura, dict):
+        erros.append(f"{caminho}: esperado objeto de leitura")
+        return
+    for chave in sorted(set(leitura)
+                        - {"inicio", "fim", "pausas"}, key=str):
+        erros.append(f"{caminho}: campo desconhecido: {chave}")
+    for campo in ("inicio", "fim"):
+        if campo in leitura and leitura[campo] is not None \
+                and not isinstance(leitura[campo], str):
+            erros.append(f"{caminho}.{campo}: esperado texto ou None")
+    pausas = leitura.get("pausas", [])
+    if pausas is None:
+        return
+    if not isinstance(pausas, list):
+        erros.append(f"{caminho}.pausas: esperado lista")
+        return
+    for i, pausa in enumerate(pausas):
+        _validar_nova_pausa(pausa, f"{caminho}.pausas[{i}]", erros)
+    if not leitura.get("inicio") and not leitura.get("fim") \
+            and not leitura.get("pausas"):
+        erros.append(f"{caminho}: leitura sem nenhum fato registrado")
+
+
+def _aplicar_diretivas(itens, alteracoes, caminho, erros,
+                       aplicar, validar_novo):
+    """Aplica lista substituta ou diretivas adicionar/alterar/remover.
+
+    Índices de alterar/remover se referem à coleção original,
+    antes dos acréscimos desta chamada."""
+    originais = itens if isinstance(itens, list) else []
+    if alteracoes is None:
+        return []
+    if isinstance(alteracoes, list):
+        for i, item in enumerate(alteracoes):
+            validar_novo(item, f"{caminho}[{i}]", erros)
+        return deepcopy(alteracoes)
+    if not isinstance(alteracoes, dict):
+        erros.append(f"{caminho}: esperado lista ou diretivas")
+        return deepcopy(originais)
+    for chave in sorted(set(alteracoes)
+                        - {"adicionar", "alterar", "remover"}, key=str):
+        erros.append(f"{caminho}: diretiva desconhecida: {chave}")
+    resultado = deepcopy(originais)
+    alterar = alteracoes.get("alterar", {})
+    if not isinstance(alterar, dict):
+        erros.append(f"{caminho}.alterar: esperado objeto por índice")
+        alterar = {}
+    patches = {}
+    for chave, patch_item in alterar.items():
+        indice = _normalizar_indice(chave)
+        if indice is None or not 0 <= indice < len(originais):
+            erros.append(f"{caminho}.alterar: índice inválido: {chave!r}")
+        elif indice in patches:
+            erros.append(f"{caminho}.alterar: índice repetido: {indice}")
+        else:
+            patches[indice] = patch_item
+    remover = alteracoes.get("remover", [])
+    if not isinstance(remover, list):
+        erros.append(f"{caminho}.remover: esperado lista de índices")
+        remover = []
+    indices_remover: set[int] = set()
+    for bruto in remover:
+        indice = _normalizar_indice(bruto)
+        if indice is None or not 0 <= indice < len(originais):
+            erros.append(f"{caminho}.remover: índice inválido: {bruto!r}")
+        elif indice in indices_remover:
+            erros.append(f"{caminho}.remover: índice repetido: {indice}")
+        else:
+            indices_remover.add(indice)
+    conflito = set(patches) & indices_remover
+    for indice in sorted(conflito):
+        erros.append(f"{caminho}: índice alterado e removido: {indice}")
+    for indice, patch_item in patches.items():
+        if indice not in conflito:
+            aplicar(resultado[indice], patch_item,
+                    f"{caminho}[{indice}]", erros)
+    for indice in sorted(indices_remover, reverse=True):
+        del resultado[indice]
+    adicionar = alteracoes.get("adicionar", [])
+    if not isinstance(adicionar, list):
+        erros.append(f"{caminho}.adicionar: esperado lista")
+    else:
+        for i, item in enumerate(adicionar):
+            validar_novo(item, f"{caminho}.adicionar[{i}]", erros)
+        resultado.extend(deepcopy(adicionar))
+    return resultado
+
+
+def _aplicar_pausa(pausa, alteracoes, caminho, erros):
+    """Aplica um patch a uma pausa existente, na cópia de trabalho."""
+    if not isinstance(alteracoes, dict):
+        erros.append(f"{caminho}: esperado objeto de alterações")
+        return
+    for chave in sorted(set(alteracoes)
+                        - {"interrompido", "retornado"}, key=str):
+        erros.append(f"{caminho}: campo desconhecido: {chave}")
+    for campo in ("interrompido", "retornado"):
+        if campo in alteracoes:
+            _definir_data(pausa, campo, alteracoes[campo],
+                          caminho, erros)
+
+
+def _aplicar_leitura(leitura, alteracoes, caminho, erros):
+    """Aplica um patch a uma leitura existente, na cópia de trabalho."""
+    if not isinstance(alteracoes, dict):
+        erros.append(f"{caminho}: esperado objeto de alterações")
+        return
+    for chave in sorted(set(alteracoes)
+                        - {"inicio", "fim", "pausas"}, key=str):
+        erros.append(f"{caminho}: campo desconhecido: {chave}")
+    for campo in ("inicio", "fim"):
+        if campo in alteracoes:
+            _definir_data(leitura, campo, alteracoes[campo],
+                          caminho, erros)
+    if "pausas" in alteracoes:
+        leitura["pausas"] = _aplicar_diretivas(
+            leitura.get("pausas") or [], alteracoes["pausas"],
+            f"{caminho}.pausas", erros, _aplicar_pausa,
+            _validar_nova_pausa)
+
+
+# Definindo a função de edição de uma entrada por patch
+def editar_entrada(id_buscado, alteracoes, salvar=True,
+                   permitir_duplicata=False):
+    """Edita uma entrada existente por patch, sem interação.
+
+    Localiza a entrada pelo id em `dados` e aplica
+    `alteracoes` numa cópia; só substitui a entrada se a
+    cópia normalizada passar na validação. Chave ausente
+    no patch mantém o valor atual.
+
+    Formato de `alteracoes`:
+        nome/autor: texto não vazio que substitui o atual;
+        tags: lista substituta ou {"adicionar": [...],
+            "remover": [...]} (remoção por valor);
+        leituras/pausas: lista substituta ou diretivas
+            "adicionar"/"alterar"/"remover", com índices
+            da coleção como encontrada, antes do patch;
+        datas em leitura/pausa: texto define, None remove.
+
+    `id` não pode aparecer nas alterações. Com
+    `permitir_duplicata` falso (padrão), mudar nome/autor
+    para um par já usado por outra entrada é rejeitado.
+
+    Retorno: {"aplicado_em_memoria", "salvo_no_arquivo",
+    "id_da_entrada", "entrada_resultante",
+    "mensagens_de_erro", "ids_das_entradas_duplicadas"}.
+    "aplicado_em_memoria" indica aplicação em `dados`;
+    "salvo_no_arquivo" indica persistência quando `salvar`
+    é verdadeiro. "entrada_resultante" é a cópia esparsa
+    após a operação; em caso de erro, é a entrada atual
+    inalterada (ou None, se não localizada).
+    "ids_das_entradas_duplicadas" lista os ids de outras
+    entradas com o mesmo nome+autor da resultante."""
+
+    def resposta(aplicado_em_memoria, entrada, mensagens_de_erro,
+                 ids_duplicadas=(), salvo_no_arquivo=False):
+        return {"aplicado_em_memoria": aplicado_em_memoria,
+                "salvo_no_arquivo": salvo_no_arquivo,
+                "id_da_entrada": id_buscado,
+                "entrada_resultante": esparsar(entrada)
+                if entrada is not None else None,
+                "mensagens_de_erro": list(mensagens_de_erro),
+                "ids_das_entradas_duplicadas": list(ids_duplicadas)}
+
+    if not isinstance(id_buscado, str) or not id_buscado.strip():
+        return resposta(False, None,
+                        [f"Id inválido para edição: {id_buscado!r}"])
+    chave = id_buscado.strip().casefold()
+    encontradas = [(i, e) for i, e in enumerate(dados)
+                   if isinstance(e, dict)
+                   and str(e.get("id", "")).casefold() == chave]
+    if not encontradas:
+        return resposta(False, None,
+                        [f"Entrada não encontrada para o id: {id_buscado}"])
+    if len(encontradas) > 1:
+        indices = [i for i, _ in encontradas]
+        return resposta(False, None,
+                        [f"Id duplicado na coleção nos índices: "
+                         f"{indices}"])
+    indice, atual = encontradas[0]
+    if not isinstance(alteracoes, dict):
+        return resposta(False, deepcopy(atual),
+                        ["Alterações devem ser um objeto (dict)"])
+    erros = []
+    if "id" in alteracoes:
+        erros.append("id: o identificador é imutável e não pode "
+                     "aparecer nas alterações")
+    for chave_erro in sorted(set(alteracoes)
+                             - {"nome", "autor", "tags", "leituras",
+                                "id"}, key=str):
+        erros.append(f"Campo não editável: {chave_erro}")
+    copia = deepcopy(atual)
+    for campo in ("nome", "autor"):
+        if campo in alteracoes:
+            valor = alteracoes[campo]
+            if not isinstance(valor, str) or not valor.strip():
+                erros.append(f"{campo}: texto não vazio obrigatório")
+            else:
+                copia[campo] = valor
+    if "tags" in alteracoes:
+        copia["tags"] = _aplicar_tags(copia.get("tags"), alteracoes["tags"],
+                                      "tags", erros)
+    if "leituras" in alteracoes:
+        copia["leituras"] = _aplicar_diretivas(
+            copia.get("leituras") or [], alteracoes["leituras"],
+            "leituras", erros, _aplicar_leitura, _validar_nova_leitura)
+    if erros:
+        return resposta(False, deepcopy(atual), erros)
+    normalizar_entradas([copia])
+    erros = validar_entrada(copia)
+    if str(copia.get("id", "")).casefold() != chave:
+        erros.append("id: a edição não pode alterar o identificador")
+    duplicatas = []
+    if not erros and not permitir_duplicata:
+        par_atual = (str(atual.get("nome", "")).strip().casefold(),
+                     str(atual.get("autor", "")).strip().casefold())
+        par_novo = (str(copia.get("nome", "")).strip().casefold(),
+                    str(copia.get("autor", "")).strip().casefold())
+        if par_novo != par_atual:
+            duplicatas = [e for e in encontrar_duplicatas(copia, dados)
+                          if e is not atual]
+            if duplicatas:
+                erros.append("A edição criaria uma entrada duplicada "
+                             "(mesmo nome e autor de outra entrada)")
+    if erros:
+        return resposta(False, deepcopy(atual), erros,
+                        [e.get("id") for e in duplicatas])
+    dados[indice] = copia
+    criar_snapshot(dados, snapshots)
+    salvou_no_arquivo = False
+    if salvar:
+        salvou_no_arquivo = salvar_modificacoes()
+        if not salvou_no_arquivo:
+            erros.append("Edição aplicada em memória, mas o "
+                         "salvamento no arquivo falhou")
+    return resposta(True, deepcopy(copia), erros,
+                    salvo_no_arquivo=salvou_no_arquivo)
+
+
 # Função para inserir novos dados em dados.json
 def inserir_dados():
     """Cria e insere nos dados uma nova entrada.
@@ -746,15 +1085,18 @@ def salvar_modificacoes(arquivo=biblioteca):
     Utiliza um arquivo temporário para salvamento a prova de interrupções"""
     tmp = arquivo.with_suffix(".json.tmp")  # Cria o endereço do arquivo em memória
     # e substitui '.json' por '.json.tmp'
+    salvou = False
     try:
         with open(tmp, "w") as f:  # Cria o arquivo temporário
             json.dump(esparsar(dados), f,
                       ensure_ascii=False, indent=2)
         os.replace(tmp, arquivo)  # mv. Sem brechas para corrupção.
         print(f"Inserções salvas com sucesso em: {biblioteca.resolve()}")
+        salvou = True
     except (OSError, TypeError) as e:
         print(f"Ocorreu um erro durante o salvamento no arquivo: {biblioteca.resolve()}:\n\n{e}")
     except Exception as e:
         print(f"Ocorreu um erro:\n\n{e}")
     tmp.unlink(missing_ok=True)  # Caso o replace (mv) funcione, não resta arquivo para remover (rm).
     # Mas caso falhe, é necessário. Por isso utiliza-se o 'missing_ok=True'.
+    return salvou
