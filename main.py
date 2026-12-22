@@ -10,8 +10,6 @@ from pathlib import Path
 
 print("Bem vindo a Biblioteca do Mago, o Inefável.\n")
 
-
-
 # Carregando dados e preparando pontos para retorno
 # O caminho é montado a partir deste arquivo, e não do diretório
 # de trabalho, para o programa encontrar os dados em qualquer pasta.
@@ -19,8 +17,9 @@ raiz = Path(__file__).resolve().parent
 pasta_dados = raiz / "dados"
 configuracoes_arquivo = raiz / "configuracoes.json"
 
+
 # Definindo a função de leitura das configurações, com padrão seguro
-def carregar_configuracoes(arquivo = configuracoes_arquivo):
+def carregar_configuracoes(arquivo=configuracoes_arquivo):
     """Lê o arquivo de configurações do Mago.
 
     Retorna o padrão quando o arquivo não pode ser lido ou o
@@ -42,12 +41,14 @@ def carregar_configuracoes(arquivo = configuracoes_arquivo):
         return padrao
     return config
 
+
 # Definindo o arquivo de dados a partir das configurações
 configuracoes = carregar_configuracoes()
 biblioteca = pasta_dados / configuracoes["arquivo_de_dados"]
 
+
 # Definindo a função de carregamento
-def carregar(arquivo = biblioteca):
+def carregar(arquivo=biblioteca):
     """Carrega o arquivo da biblioteca do Mago.
 
     Self-contained com error handling e sys.exit. Termina o programa em qualquer erro."""
@@ -64,8 +65,9 @@ def carregar(arquivo = biblioteca):
     except Exception as e:
         sys.exit(f"Ocorreu um erro:\n\n{e}")
 
+
 # Definindo a função de criação de snapshots
-def criar_snapshot(dados_entrada, historico_snapshots, limite = 10):
+def criar_snapshot(dados_entrada, historico_snapshots, limite=10):
     """Guarda até n snapshots que podem ser utilizados sob demanda.
 
     Automaticamente apaga o mais antigo com `pop(0)` ao superar o limite estabelecido."""
@@ -81,8 +83,9 @@ def criar_snapshot(dados_entrada, historico_snapshots, limite = 10):
     else:
         print(f"Snapshot criado.\n{len(historico_snapshots)} snapshots existentes.")
 
+
 # Definindo a função de reversão para algum snapshot
-def carregar_snapshot(dados_atuais, menu = "n", i = 0):
+def carregar_snapshot(dados_atuais, menu="n", i=0):
     """Carrega uma snapshot.
 
     Permite exibição e escolha direta das opções de snapshot pelo parâmetro 'menu' (s/n)."""
@@ -94,7 +97,7 @@ def carregar_snapshot(dados_atuais, menu = "n", i = 0):
             try:
                 i = int(input("Insira qual snapshot deseja restaurar: "))
             except ValueError:
-                cancelamento = True # Interpretando inputs vazios como tentativa de saída
+                cancelamento = True  # Interpretando inputs vazios como tentativa de saída
                 break
             break
         elif menu == "n":
@@ -103,10 +106,10 @@ def carregar_snapshot(dados_atuais, menu = "n", i = 0):
             print("Resposta inválida.")
     try:
         if cancelamento == False:
-            dados_atuais[:] = deepcopy(snapshots[i]) # Sem o slicing, é interpretado como variável local nesse caso
+            dados_atuais[:] = deepcopy(snapshots[i])  # Sem o slicing, é interpretado como variável local nesse caso
             print(f"Snapshot {i} carregado com sucesso.")
-            criar_snapshot(dados, snapshots)         # Atualiza a lista de snapshots. Cria duplicidade,
-                                                     # mas preserva histórico correto
+            criar_snapshot(dados, snapshots)  # Atualiza a lista de snapshots. Cria duplicidade,
+            # mas preserva histórico correto
         else:
             print("Carregamento cancelado.")
             return
@@ -117,10 +120,12 @@ def carregar_snapshot(dados_atuais, menu = "n", i = 0):
         print(f"Ocorreu um erro durante o carregamento do snapshot {i}:\n\n{e}")
         return
 
+
 # Definindo a função de verificação de dados vazios
 def verificar_vazia(entradas):
     """Retorna True quando nenhuma entrada foi carregada."""
     return not entradas
+
 
 # Definindo a função de aviso para dados vazios
 def avisar_vazia():
@@ -131,6 +136,7 @@ def avisar_vazia():
     print("Nenhuma entrada registrada na biblioteca.\n")
     print("Para alterar o arquivo contendo os dados, "
           "edite configuracoes.json.\n")
+
 
 # Definindo a função de normalização das entradas
 def normalizar_entradas(entradas):
@@ -150,6 +156,7 @@ def normalizar_entradas(entradas):
             for pausa in leitura["pausas"]:
                 pausa.setdefault("retornado", None)
 
+
 # Preparando pontos para retorno
 dados = carregar()
 normalizar_entradas(dados)
@@ -159,11 +166,10 @@ if vazia:
 snapshots = []
 criar_snapshot(dados, snapshots)
 
-
 # Criando uma exibição dos livros inseridos recentemente na biblioteca
 if not vazia:
     livros_recentes = []
-    for d in dados[-1: -6: -1]: # 5 últimos itens, do mais novo para o mais antigo.
+    for d in dados[-1: -6: -1]:  # 5 últimos itens, do mais novo para o mais antigo.
         livros_recentes.append(f"{d["autor"]} - {d["nome"]}")
     print(f"\nAs aquisições mais recentes da Biblioteca do Mago:\n")
     for lr in livros_recentes:
@@ -171,6 +177,7 @@ if not vazia:
 
 # Variáveis utilizadas em diversas funções
 mensagem_salvar = '\nUtilize a função "salvar_modificacoes()" para tornar as modificações permanentes.'
+
 
 # Função que permitirá cálculos de datas antes do salvamento
 def inserir_data(data):
@@ -185,6 +192,7 @@ def inserir_data(data):
         except ValueError:
             data = input("Data inválida. Tente novamente com o formato ISO (AAAA-MM-DD): ")
 
+
 # Função de preparação dos dados para serem inseridos no JSON
 def para_json(valor):
     """Tenta converter algum valor para uma data de formato ISO (AAAA-MM-DD).
@@ -197,6 +205,7 @@ def para_json(valor):
         return valor.isoformat()
     else:
         return valor
+
 
 # Definindo a função de validação da ordem das datas
 def validar_entrada(entrada):
@@ -254,14 +263,15 @@ def validar_entrada(entrada):
                          f"{anterior[1]} ({anterior[2]})")
     return erros
 
+
 # Definindo a função de exibição de uma entrada
 def imprimir_entrada(entrada):
     """Exibe nome, autor, tags, leituras e pausas registradas."""
     for chave, valor in entrada.items():
         if chave == "id":
-            continue # Id não faz parte da exibição para o usuário
+            continue  # Id não faz parte da exibição para o usuário
         if valor is None or valor == []:
-            continue # Para evitar impressões de valores não registrados
+            continue  # Para evitar impressões de valores não registrados
         if chave == "leituras":
             for i, leitura in enumerate(valor, 1):
                 print(f"Leitura {i}:")
@@ -281,6 +291,7 @@ def imprimir_entrada(entrada):
             valor = ", ".join(valor)
         print(f"{chave.capitalize()}: {valor}")
 
+
 # Definindo a função que extrai a data de registro do id
 def data_de_registro(entrada):
     """Retorna o instante gravado nos 48 bits iniciais do UUIDv7."""
@@ -291,6 +302,7 @@ def data_de_registro(entrada):
     instante = datetime.fromtimestamp(
         milissegundos / 1000, tz=timezone.utc).astimezone()
     return instante.isoformat(timespec="milliseconds")
+
 
 # Definindo a função de correção de datas de uma entrada
 def corrigir_datas(entrada):
@@ -355,6 +367,7 @@ def corrigir_datas(entrada):
         else:
             print("Resposta inválida.")
 
+
 # Definindo a função de pesquisa de entradas por critérios
 def pesquisar_entrada(nome="", autor="", id="", tags=(),
                       entradas=None):
@@ -407,6 +420,7 @@ def pesquisar_entrada(nome="", autor="", id="", tags=(),
         resultados.append(entrada)
     return resultados
 
+
 # Definindo a função de busca de entradas duplicadas
 def encontrar_duplicatas(entrada, entradas):
     """Retorna entradas com o mesmo nome e autor da entrada dada."""
@@ -415,6 +429,7 @@ def encontrar_duplicatas(entrada, entradas):
         nome=entrada.get("nome", ""), entradas=entradas)
     return [e for e in encontradas
             if e.get("autor", "").strip().casefold() == autor]
+
 
 # Definindo a função de correção de nome e autor de uma entrada
 def corrigir_identidade(entrada):
@@ -426,6 +441,7 @@ def corrigir_identidade(entrada):
     if autor:
         entrada["autor"] = autor
 
+
 # Definindo a função de busca do índice de uma entrada pelo id
 def encontrar_indice_por_id(id_buscado, entradas):
     """Retorna o índice da entrada com o id dado, ou None."""
@@ -435,6 +451,7 @@ def encontrar_indice_por_id(id_buscado, entradas):
         if entrada.get("id") == id_buscado:
             return i
     return None
+
 
 # Função para inserir novos dados em dados.json
 def inserir_dados():
@@ -451,7 +468,7 @@ def inserir_dados():
         tag = input("Insira uma tag (Enter para sair): ")
         if tag == "":
             break
-        tags.append(tag) # Adiciona uma tag por vez na lista
+        tags.append(tag)  # Adiciona uma tag por vez na lista
     print("Cadastre as datas de leitura em formato ISO (AAAA-MM-DD). "
           "Pressione Enter para pular qualquer etapa.")
     leituras = []
@@ -556,7 +573,7 @@ def inserir_dados():
         print(f"Os dados que serão cadastrados são:\n")
         imprimir_entrada(insercao)
         confirmacao_insercao = input("\nEsses dados inseridos estão corretos(s/n)?: ")
-        if confirmacao_insercao in ("s", "y"): # or não é aplicável - criaria um truthy
+        if confirmacao_insercao in ("s", "y"):  # or não é aplicável - criaria um truthy
             dados.append(insercao)
             print(f"O livro {insercao['autor']} - {insercao['nome']} foi inserido com sucesso.\n")
             criar_snapshot(dados, snapshots)
@@ -564,11 +581,10 @@ def inserir_dados():
             break
         elif confirmacao_insercao == "n":
             print("Inserção cancelada.")  # Posso criar algo melhor para editar o que
-                                          # foi inserido caso a resposta seja "n"
+            # foi inserido caso a resposta seja "n"
             break
         else:  # Cobre o caso de respostas vazias; como em um enter acidental
             print("Resposta inválida.")
-
 
 
 # Selecionando e removendo uma entrada dos dados
@@ -585,7 +601,7 @@ def remover_dados():
       pelo id atingir a primeira ocorrência com aquele id"""
 
     # Criação dos alvos para remoção
-    alvos = []        # Lista de critérios de pesquisa
+    alvos = []  # Lista de critérios de pesquisa
     print("\nDigite nome e/ou autor do livro a ser removido, "
           "um alvo por vez.")
     print("Deixe um campo em branco para pesquisar só pelo outro; "
@@ -600,9 +616,9 @@ def remover_dados():
         alvos.append({"nome": nome, "autor": autor})
 
     # Procura dos alvos dentro dos dados existentes
-    encontrado = []     # Lista de dicionários
-    nao_encontrado = [] # Lista comum
-    pulados = []        # Nomes encontrados, mas não selecionados
+    encontrado = []  # Lista de dicionários
+    nao_encontrado = []  # Lista comum
+    pulados = []  # Nomes encontrados, mas não selecionados
     ids_selecionados = []
     for alvo in alvos:
         rotulo = " - ".join(
@@ -659,21 +675,21 @@ def remover_dados():
                            "nome": escolhida["nome"]})
 
     # Feedback dos resultados da procura
-    cont_remocoes = 0 # Contagem de livros removidos
-    if len(encontrado) > 0:    # Pelo menos um encontrado
+    cont_remocoes = 0  # Contagem de livros removidos
+    if len(encontrado) > 0:  # Pelo menos um encontrado
         print("Foram encontrados os livros:")
         for e_livro in encontrado:
             print(f'- {e_livro["autor"]} - {e_livro["nome"]} '
                   f'(registrado em {data_de_registro(e_livro)})')
-    if len(nao_encontrado) > 0 : # Pelo menos um não encontrado
+    if len(nao_encontrado) > 0:  # Pelo menos um não encontrado
         print("\nNÃO foram encontrados os livros:")
-        for ne_livro in nao_encontrado: # Utiliza o nome com a capitalização do usuário
+        for ne_livro in nao_encontrado:  # Utiliza o nome com a capitalização do usuário
             print(f"- {ne_livro}")
-    if len(pulados) > 0: # Encontrados, mas não selecionados
+    if len(pulados) > 0:  # Encontrados, mas não selecionados
         print("\nEntradas encontradas, mas não selecionadas:")
         for p_livro in pulados:
             print(f"- {p_livro}")
-    if len(encontrado) == 0:     # Nenhum selecionado, fim de operação
+    if len(encontrado) == 0:  # Nenhum selecionado, fim de operação
         print("Nenhuma entrada selecionada para remoção. "
               "Operação encerrada.")
         return
@@ -681,7 +697,7 @@ def remover_dados():
     # Confirmação e remoção dos alvos encontrados
     while True:
         seguir = input("Deseja prosseguir com a remoção dos livros encontrados (s/n)?")
-        if seguir in("s", "y"):
+        if seguir in ("s", "y"):
             for id_alvo in ids_selecionados:
                 indice = encontrar_indice_por_id(id_alvo, dados)
                 if indice is None:
@@ -694,19 +710,18 @@ def remover_dados():
         elif seguir == "n":
             print("Remoção cancelada.")
             return
-        else: # Cobre o caso de respostas vazias; como em um enter acidental
+        else:  # Cobre o caso de respostas vazias; como em um enter acidental
             print("Resposta inválida.")
 
     # Mensagens finais e criação de snapshot automático
     if len(alvos) == 1:  # Em caso de remoção única
         print(f"\nO processo de remoção foi concluído e "
               f"{cont_remocoes} de {len(alvos)} livro foi removido.\n")
-    elif len(alvos) > 1: # Em caso de diversos alvos
+    elif len(alvos) > 1:  # Em caso de diversos alvos
         print(f"\nO processo de remoção foi concluído e "
               f"{cont_remocoes} de {len(alvos)} livros foram removidos.\n")
-    criar_snapshot(dados, snapshots) # Snapshot criado após as modificações
+    criar_snapshot(dados, snapshots)  # Snapshot criado após as modificações
     print(mensagem_salvar)
-
 
 
 # Definindo a função de remoção de valores vazios para o arquivo
@@ -722,22 +737,23 @@ def esparsar(valor):
         return [esparsar(item) for item in valor]
     return valor
 
+
 # Salvando dados no JSON da biblioteca
-def salvar_modificacoes(arquivo = biblioteca):
+def salvar_modificacoes(arquivo=biblioteca):
     """Salva as modificações de 'dados' no arquivo da biblioteca.
 
     Utiliza um arquivo temporário para salvamento a prova de interrupções"""
-    tmp = arquivo.with_suffix(".json.tmp")                    # Cria o endereço do arquivo em memória
-                                                              # e substitui '.json' por '.json.tmp'
+    tmp = arquivo.with_suffix(".json.tmp")  # Cria o endereço do arquivo em memória
+    # e substitui '.json' por '.json.tmp'
     try:
-        with open(tmp, "w") as f:                             # Cria o arquivo temporário
+        with open(tmp, "w") as f:  # Cria o arquivo temporário
             json.dump(esparsar(dados), f,
                       ensure_ascii=False, indent=2)
-        os.replace(tmp, arquivo)                              # mv. Sem brechas para corrupção.
+        os.replace(tmp, arquivo)  # mv. Sem brechas para corrupção.
         print(f"Inserções salvas com sucesso em: {biblioteca.resolve()}")
     except (OSError, TypeError) as e:
         print(f"Ocorreu um erro durante o salvamento no arquivo: {biblioteca.resolve()}:\n\n{e}")
     except Exception as e:
         print(f"Ocorreu um erro:\n\n{e}")
-    tmp.unlink(missing_ok=True) # Caso o replace (mv) funcione, não resta arquivo para remover (rm).
-                                # Mas caso falhe, é necessário. Por isso utiliza-se o 'missing_ok=True'.
+    tmp.unlink(missing_ok=True)  # Caso o replace (mv) funcione, não resta arquivo para remover (rm).
+    # Mas caso falhe, é necessário. Por isso utiliza-se o 'missing_ok=True'.
