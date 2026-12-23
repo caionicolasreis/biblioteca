@@ -22,29 +22,54 @@ configuracoes_arquivo = raiz / "configuracoes.json"
 def carregar_configuracoes(arquivo=configuracoes_arquivo):
     """Lê o arquivo de configurações do Mago.
 
-    Retorna o padrão quando o arquivo não pode ser lido ou o
-    valor de arquivo_de_dados não é um nome de arquivo válido."""
-    padrao = {"arquivo_de_dados": "dados.json"}
+    Cada chave é conferida por si: valor inválido ou ausente
+    recebe o padrão daquela chave, sem afetar as demais, e
+    chave desconhecida é ignorada. O retorno sempre traz as
+    cinco chaves: `fonte_de_dados` (nome de arquivo simples
+    dentro de `dados/`), `limite_snapshots` (inteiro >= 1,
+    sem booleanos) e `salvar_ao_inserir`/`salvar_ao_editar`/
+    `salvar_ao_remover` (booleanos)."""
+    padrao = {"fonte_de_dados": "dados.json",
+              "limite_snapshots": 15,
+              "salvar_ao_inserir": False,
+              "salvar_ao_editar": False,
+              "salvar_ao_remover": False}
     try:
         with open(arquivo, "r") as f:
             config = json.load(f)
     except (OSError, json.JSONDecodeError) as e:
         print(f"Configurações não lidas ({e}).\n"
-              f"Usando arquivo de dados padrão: dados.json")
-        return padrao
+              f"Usando arquivo de dados padrão: "
+              f"{padrao['fonte_de_dados']}")
+        return dict(padrao)
     if not isinstance(config, dict):
-        return padrao
-    nome = config.get("arquivo_de_dados")
-    if not isinstance(nome, str) or not nome.strip():
-        return padrao
-    if Path(nome).name != nome:
-        return padrao
-    return config
+        return dict(padrao)
+    resultado = dict(padrao)
+    nome = config.get("fonte_de_dados")
+    if (isinstance(nome, str) and nome.strip()
+            and Path(nome).name == nome):
+        resultado["fonte_de_dados"] = nome
+    limite = config.get("limite_snapshots")
+    if (isinstance(limite, int) and not isinstance(limite, bool)
+            and limite >= 1):
+        resultado["limite_snapshots"] = limite
+    for chave in ("salvar_ao_inserir", "salvar_ao_editar",
+                  "salvar_ao_remover"):
+        if isinstance(config.get(chave), bool):
+            resultado[chave] = config[chave]
+    return resultado
 
 
 # Definindo o arquivo de dados a partir das configurações
 configuracoes = carregar_configuracoes()
-biblioteca = pasta_dados / configuracoes["arquivo_de_dados"]
+biblioteca = pasta_dados / configuracoes["fonte_de_dados"]
+# Valores capturados uma única vez, na carga: editar o arquivo
+# ou o dicionário depois não altera o comportamento do
+# processo; mudança de configuração exige reiniciar.
+limite_snapshots = configuracoes["limite_snapshots"]
+salvar_ao_inserir = configuracoes["salvar_ao_inserir"]
+salvar_ao_editar = configuracoes["salvar_ao_editar"]
+salvar_ao_remover = configuracoes["salvar_ao_remover"]
 
 
 # Definindo a função de carregamento
@@ -67,16 +92,18 @@ def carregar(arquivo=biblioteca):
 
 
 # Definindo a função de criação de snapshots
-def criar_snapshot(dados_entrada, historico_snapshots, limite=10):
-    """Guarda até n snapshots que podem ser utilizados sob demanda.
+def criar_snapshot(dados_entrada, historico_snapshots):
+    """Guarda até `limite_snapshots` snapshots, sob demanda.
 
-    Automaticamente apaga o mais antigo com `pop(0)` ao superar o limite estabelecido."""
+    O limite vem da configuração capturada na carga.
+    Automaticamente apaga os mais antigos com `pop(0)`
+    enquanto a lista superar o limite."""
     snapshot_removido = False
     historico_snapshots.append(deepcopy(dados_entrada))
-    if len(historico_snapshots) > limite:
+    while len(historico_snapshots) > limite_snapshots:
         historico_snapshots.pop(0)
         snapshot_removido = True
-    if snapshot_removido == True:
+    if snapshot_removido:
         print(f"Snapshot criado. Entrada mais antiga removida.\n{len(historico_snapshots)} snapshots existentes.")
     elif len(historico_snapshots) == 1:
         print(f"Snapshot criado.\n1 snapshot existente.")
@@ -527,9 +554,25 @@ def _aplicar_leitura(leitura, alteracoes, caminho, erros):
             _validar_nova_pausa)
 
 
+# Definindo a função de salvamento após uma modificação
+def _tentar_salvar(deve_salvar, rotulo, erros):
+    """Salva quando a configuração da operação manda salvar.
+
+    Retorna True somente se salvou. Com `deve_salvar` falso,
+    nem tenta e retorna False sem erro. Se tentar e
+    `salvar_modificacoes()` devolver False, acrescenta a
+    falha a `erros`; a modificação permanece em memória."""
+    if not deve_salvar:
+        return False
+    salvou = salvar_modificacoes()
+    if not salvou:
+        erros.append(f"{rotulo} aplicada em memória, mas o "
+                     f"salvamento no arquivo falhou")
+    return salvou
+
+
 # Definindo a função de edição de uma entrada por patch
-def editar_entrada(id_buscado, alteracoes, salvar=True,
-                   permitir_duplicata=False):
+def editar_entrada(id_buscado, alteracoes, permitir_duplicata=False):
     """Edita uma entrada existente por patch, sem interação.
 
     Localiza a entrada pelo id em `dados` e aplica
@@ -552,12 +595,17 @@ def editar_entrada(id_buscado, alteracoes, salvar=True,
     A verificação ocorre mesmo quando permitido, e os
     ids conflitantes são sempre devolvidos no retorno.
 
+    O salvamento automático segue `salvar_ao_editar`,
+    capturado na carga; só reiniciando o programa para
+    mudá-lo. Se configurado e o salvamento falhar, a
+    edição permanece aplicada em memória.
+
     Retorno: {"aplicado_em_memoria", "salvo_no_arquivo",
     "id_da_entrada", "entrada_resultante",
     "mensagens_de_erro", "ids_das_entradas_duplicadas"}.
     "aplicado_em_memoria" indica aplicação em `dados`;
-    "salvo_no_arquivo" indica persistência quando `salvar`
-    é verdadeiro. "entrada_resultante" é a cópia esparsa
+    "salvo_no_arquivo" indica persistência efetiva nesta
+    operação. "entrada_resultante" é a cópia esparsa
     após a operação; em caso de erro, é a entrada atual
     inalterada (ou None, se não localizada).
     "ids_das_entradas_duplicadas" lista os ids de outras
@@ -636,19 +684,15 @@ def editar_entrada(id_buscado, alteracoes, salvar=True,
                         [e.get("id") for e in duplicatas])
     dados[indice] = copia
     criar_snapshot(dados, snapshots)
-    salvou_no_arquivo = False
-    if salvar:
-        salvou_no_arquivo = salvar_modificacoes()
-        if not salvou_no_arquivo:
-            erros.append("Edição aplicada em memória, mas o "
-                         "salvamento no arquivo falhou")
+    salvou_no_arquivo = _tentar_salvar(salvar_ao_editar,
+                                       "Edição", erros)
     return resposta(True, deepcopy(copia), erros,
                     [e.get("id") for e in duplicatas],
                     salvo_no_arquivo=salvou_no_arquivo)
 
 
 # Definindo a função de inserção de uma entrada, sem interação
-def inserir_entrada(entrada, salvar=False, permitir_duplicata=False):
+def inserir_entrada(entrada, permitir_duplicata=False):
     """Insere uma entrada nova em `dados`, sem interação.
 
     Parâmetros:
@@ -673,12 +717,6 @@ def inserir_entrada(entrada, salvar=False, permitir_duplicata=False):
             na validação. ``id`` não pode ser informado:
             é gerado aqui, como UUIDv7. Campo desconhecido
             é erro.
-        salvar: quando verdadeiro, chama
-            ``salvar_modificacoes()`` depois de inserir e
-            tirar o snapshot. O padrão é não salvar: a
-            persistência é decisão separada de quem chama,
-            no mesmo processo, via
-            ``salvar_modificacoes()``.
         permitir_duplicata: duplicata é o mesmo
             nome+autor normalizados (sem caixa e sem
             espaços nas pontas) de outra entrada. Ela é
@@ -687,6 +725,13 @@ def inserir_entrada(entrada, salvar=False, permitir_duplicata=False):
             parâmetro falso (padrão), a inserção é
             rejeitada; verdadeiro, ela prossegue mesmo
             com duplicata encontrada.
+
+    O salvamento automático segue `salvar_ao_inserir`,
+    capturado na carga; só reiniciando o programa para
+    mudá-lo. Desligado (padrão), nada é persistido nesta
+    chamada: a persistência é decisão separada de quem
+    chama, no mesmo processo, via
+    ``salvar_modificacoes()``.
 
     A entrada recebida não é alterada nem referenciada:
     a candidata é montada sobre cópias, normalizada e
@@ -703,9 +748,9 @@ def inserir_entrada(entrada, salvar=False, permitir_duplicata=False):
     entrada inserida — exatamente a forma que o
     salvamento gravaria, sem os campos não informados —
     ou None em caso de erro. "mensagens_de_erro" vem
-    vazia no sucesso, salvo falha de salvamento com
-    ``salvar`` verdadeiro, caso em que a inserção
-    permanece aplicada em memória."""
+    vazia no sucesso, salvo falha no salvamento
+    configurado, caso em que a inserção permanece
+    aplicada em memória."""
 
     def resposta(aplicado_em_memoria, id_da_entrada, valor,
                  mensagens_de_erro, ids_duplicadas=(),
@@ -762,19 +807,15 @@ def inserir_entrada(entrada, salvar=False, permitir_duplicata=False):
         return resposta(False, None, None, erros, ids_duplicadas)
     dados.append(candidata)
     criar_snapshot(dados, snapshots)
-    salvou_no_arquivo = False
-    if salvar:
-        salvou_no_arquivo = salvar_modificacoes()
-        if not salvou_no_arquivo:
-            erros.append("Inserção aplicada em memória, mas o "
-                         "salvamento no arquivo falhou")
+    salvou_no_arquivo = _tentar_salvar(salvar_ao_inserir,
+                                       "Inserção", erros)
     return resposta(True, candidata["id"], deepcopy(candidata),
                     erros, ids_duplicadas,
                     salvo_no_arquivo=salvou_no_arquivo)
 
 
 # Definindo a função de remoção de uma entrada, sem interação
-def remover_entrada(id_buscado, salvar=False):
+def remover_entrada(id_buscado):
     """Remove de `dados` a entrada com o id dado, sem interação.
 
     Quem chama deve antes localizar a entrada pretendida,
@@ -791,11 +832,12 @@ def remover_entrada(id_buscado, salvar=False):
     nenhum dos dois é removido: a operação é recusada com
     os índices das ocorrências na mensagem de erro.
 
-    Parâmetro ``salvar``: quando verdadeiro, chama
-    ``salvar_modificacoes()`` depois de remover e tirar o
-    snapshot. O padrão é não salvar: a persistência é
-    decisão separada de quem chama, no mesmo processo,
-    via ``salvar_modificacoes()``.
+    O salvamento automático segue `salvar_ao_remover`,
+    capturado na carga; só reiniciando o programa para
+    mudá-lo. Desligado (padrão), nada é persistido nesta
+    chamada: a persistência é decisão separada de quem
+    chama, no mesmo processo, via
+    ``salvar_modificacoes()``.
 
     Retorno: {"aplicado_em_memoria", "salvo_no_arquivo",
     "id_da_entrada", "entrada_removida",
@@ -808,7 +850,7 @@ def remover_entrada(id_buscado, salvar=False):
     lista vazia nesta função, mantida para o retorno ter
     o mesmo formato das demais operações.
     "mensagens_de_erro" vem vazia no sucesso, salvo falha
-    de salvamento com ``salvar`` verdadeiro, caso em que
+    de salvamento com a configuração ligada, caso em que
     a remoção permanece aplicada em memória."""
 
     def resposta(aplicado_em_memoria, valor, mensagens_de_erro,
@@ -840,12 +882,8 @@ def remover_entrada(id_buscado, salvar=False):
     dados.pop(indice)
     criar_snapshot(dados, snapshots)
     erros = []
-    salvou_no_arquivo = False
-    if salvar:
-        salvou_no_arquivo = salvar_modificacoes()
-        if not salvou_no_arquivo:
-            erros.append("Remoção aplicada em memória, mas o "
-                         "salvamento no arquivo falhou")
+    salvou_no_arquivo = _tentar_salvar(salvar_ao_remover,
+                                       "Remoção", erros)
     return resposta(True, removida, erros,
                     salvo_no_arquivo=salvou_no_arquivo)
 

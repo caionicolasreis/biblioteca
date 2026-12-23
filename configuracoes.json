@@ -1,3 +1,7 @@
 {
-  "arquivo_de_dados": "dados.json"
+  "fonte_de_dados": "dados.son",
+  "limite_snapshots": 15,
+  "salvar_ao_inserir": false,
+  "salvar_ao_editar": false,
+  "salvar_ao_remover": false
 }
