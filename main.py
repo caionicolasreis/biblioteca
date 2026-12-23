@@ -5,7 +5,7 @@ import os
 import sys
 import uuid
 from copy import deepcopy
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 
 print("Bem vindo a Biblioteca do Mago, o Inefável.\n")
@@ -175,37 +175,6 @@ if not vazia:
     for lr in livros_recentes:
         print(f"- {lr}")
 
-# Variáveis utilizadas em diversas funções
-mensagem_salvar = '\nUtilize a função "salvar_modificacoes()" para tornar as modificações permanentes.'
-
-
-# Função que permitirá cálculos de datas antes do salvamento
-def inserir_data(data):
-    """Converte uma string de data para formato ISO (AAAA-MM-DD).
-
-    Permite novas tentativas caso ocorra algum ValueError."""
-    while True:
-        if data == "":
-            return None
-        try:
-            return date.fromisoformat(data)
-        except ValueError:
-            data = input("Data inválida. Tente novamente com o formato ISO (AAAA-MM-DD): ")
-
-
-# Função de preparação dos dados para serem inseridos no JSON
-def para_json(valor):
-    """Tenta converter algum valor para uma data de formato ISO (AAAA-MM-DD).
-
-    Retorna Null caso nada seja inserido.
-
-    Quebra em qualquer entrada que não seja possível converter para o formato ISO.
-    A preparação dos dados de entrada já elimina essa possibilidade."""
-    if valor:
-        return valor.isoformat()
-    else:
-        return valor
-
 
 # Definindo a função de validação da ordem das datas
 def validar_entrada(entrada):
@@ -248,9 +217,6 @@ def validar_entrada(entrada):
             eventos.append((leitura["fim"], f"fim da leitura {i}"))
             if any(not p.get("retornado") for p in pausas):
                 erros.append(f"Leitura {i} tem fim com pausa aberta")
-        if i < len(leituras) and not leitura.get("fim"):
-            erros.append(f"Leitura {i} não foi finalizada antes "
-                         f"da leitura {i + 1}")
     convertidos = []
     for texto, rotulo in eventos:
         try:
@@ -262,110 +228,6 @@ def validar_entrada(entrada):
             erros.append(f"{atual[1]} ({atual[2]}) é anterior a "
                          f"{anterior[1]} ({anterior[2]})")
     return erros
-
-
-# Definindo a função de exibição de uma entrada
-def imprimir_entrada(entrada):
-    """Exibe nome, autor, tags, leituras e pausas registradas."""
-    for chave, valor in entrada.items():
-        if chave == "id":
-            continue  # Id não faz parte da exibição para o usuário
-        if valor is None or valor == []:
-            continue  # Para evitar impressões de valores não registrados
-        if chave == "leituras":
-            for i, leitura in enumerate(valor, 1):
-                print(f"Leitura {i}:")
-                for campo, data in leitura.items():
-                    if data is None or data == []:
-                        continue
-                    if campo == "pausas":
-                        for j, pausa in enumerate(data, 1):
-                            itens = ", ".join(
-                                f"{c}: {v}" for c, v in pausa.items()
-                                if v is not None)
-                            print(f"  Pausa {j}: {itens}")
-                    else:
-                        print(f"  {campo.capitalize()}: {data}")
-            continue
-        if isinstance(valor, list):  # Checa se valor é uma lista
-            valor = ", ".join(valor)
-        print(f"{chave.capitalize()}: {valor}")
-
-
-# Definindo a função que extrai a data de registro do id
-def data_de_registro(entrada):
-    """Retorna o instante gravado nos 48 bits iniciais do UUIDv7."""
-    try:
-        milissegundos = uuid.UUID(str(entrada["id"])).int >> 80
-    except (KeyError, TypeError, ValueError, AttributeError):
-        return "data desconhecida"
-    instante = datetime.fromtimestamp(
-        milissegundos / 1000, tz=timezone.utc).astimezone()
-    return instante.isoformat(timespec="milliseconds")
-
-
-# Definindo a função de correção de datas de uma entrada
-def corrigir_datas(entrada):
-    """Edita datas de leituras e pausas até o usuário terminar.
-
-    Enter no número da leitura encerra; Enter na nova data de um
-    campo o remove. Não valida sozinha: quem chama confere o
-    resultado com validar_entrada."""
-    normalizar_entradas([entrada])
-    while True:
-        print("\nDados atuais:")
-        imprimir_entrada(entrada)
-        resposta = input("\nQual leitura deseja corrigir? "
-                         "(número ou Enter para terminar): ")
-        if resposta == "":
-            break
-        try:
-            numero = int(resposta)
-        except ValueError:
-            print("Resposta inválida.")
-            continue
-        if not 1 <= numero <= len(entrada["leituras"]):
-            print("Resposta inválida.")
-            continue
-        leitura = entrada["leituras"][numero - 1]
-        campo = input("Qual campo deseja corrigir? "
-                      "(inicio/fim/pausa): ")
-        if campo in ("inicio", "fim"):
-            nova = inserir_data(input(f"Nova data de {campo} "
-                                      "(Enter remove o campo): "))
-            if nova is None:
-                leitura.pop(campo, None)
-            else:
-                leitura[campo] = para_json(nova)
-        elif campo == "pausa":
-            if not leitura["pausas"]:
-                print("Esta leitura não tem pausas registradas.")
-                continue
-            resposta_pausa = input("Qual pausa deseja corrigir? "
-                                   "(número): ")
-            try:
-                numero_pausa = int(resposta_pausa)
-            except ValueError:
-                print("Resposta inválida.")
-                continue
-            if not 1 <= numero_pausa <= len(leitura["pausas"]):
-                print("Resposta inválida.")
-                continue
-            pausa = leitura["pausas"][numero_pausa - 1]
-            subcampo = input("Qual campo da pausa? "
-                             "(interrompido/retornado): ")
-            if subcampo not in ("interrompido", "retornado"):
-                print("Resposta inválida.")
-                continue
-            nova = inserir_data(
-                input(f"Nova data de {subcampo} "
-                      "(Enter remove o campo): "))
-            if nova is None:
-                pausa.pop(subcampo, None)
-            else:
-                pausa[subcampo] = para_json(nova)
-        else:
-            print("Resposta inválida.")
 
 
 # Definindo a função de pesquisa de entradas por critérios
@@ -431,26 +293,18 @@ def encontrar_duplicatas(entrada, entradas):
             if e.get("autor", "").strip().casefold() == autor]
 
 
-# Definindo a função de correção de nome e autor de uma entrada
-def corrigir_identidade(entrada):
-    """Substitui nome e/ou autor; Enter mantém o valor atual."""
-    nome = input(f"Nome [{entrada['nome']}]: ")
-    if nome:
-        entrada["nome"] = nome
-    autor = input(f"Autor [{entrada['autor']}]: ")
-    if autor:
-        entrada["autor"] = autor
+# Definindo a função de localização de entradas pelo id
+def _encontrar_ocorrencias_por_id(id_buscado, entradas):
+    """Retorna [(índice, entrada), ...] com o id dado.
 
-
-# Definindo a função de busca do índice de uma entrada pelo id
-def encontrar_indice_por_id(id_buscado, entradas):
-    """Retorna o índice da entrada com o id dado, ou None."""
-    if not id_buscado:
-        return None
-    for i, entrada in enumerate(entradas):
-        if entrada.get("id") == id_buscado:
-            return i
-    return None
+    Compara ignorando caixa e espaços nas pontas, como a
+    pesquisa; entradas que não são dicionários são
+    ignoradas. Lista vazia quando nada corresponde.
+    Quem chama valida texto não vazio antes."""
+    chave = str(id_buscado).strip().casefold()
+    return [(i, e) for i, e in enumerate(entradas)
+            if isinstance(e, dict)
+            and str(e.get("id", "")).casefold() == chave]
 
 
 # Funções auxiliares da edição por patch, sem interação
@@ -695,6 +549,8 @@ def editar_entrada(id_buscado, alteracoes, salvar=True,
     `id` não pode aparecer nas alterações. Com
     `permitir_duplicata` falso (padrão), mudar nome/autor
     para um par já usado por outra entrada é rejeitado.
+    A verificação ocorre mesmo quando permitido, e os
+    ids conflitantes são sempre devolvidos no retorno.
 
     Retorno: {"aplicado_em_memoria", "salvo_no_arquivo",
     "id_da_entrada", "entrada_resultante",
@@ -721,9 +577,7 @@ def editar_entrada(id_buscado, alteracoes, salvar=True,
         return resposta(False, None,
                         [f"Id inválido para edição: {id_buscado!r}"])
     chave = id_buscado.strip().casefold()
-    encontradas = [(i, e) for i, e in enumerate(dados)
-                   if isinstance(e, dict)
-                   and str(e.get("id", "")).casefold() == chave]
+    encontradas = _encontrar_ocorrencias_por_id(id_buscado, dados)
     if not encontradas:
         return resposta(False, None,
                         [f"Entrada não encontrada para o id: {id_buscado}"])
@@ -766,7 +620,7 @@ def editar_entrada(id_buscado, alteracoes, salvar=True,
     if str(copia.get("id", "")).casefold() != chave:
         erros.append("id: a edição não pode alterar o identificador")
     duplicatas = []
-    if not erros and not permitir_duplicata:
+    if not erros:
         par_atual = (str(atual.get("nome", "")).strip().casefold(),
                      str(atual.get("autor", "")).strip().casefold())
         par_novo = (str(copia.get("nome", "")).strip().casefold(),
@@ -774,7 +628,7 @@ def editar_entrada(id_buscado, alteracoes, salvar=True,
         if par_novo != par_atual:
             duplicatas = [e for e in encontrar_duplicatas(copia, dados)
                           if e is not atual]
-            if duplicatas:
+            if duplicatas and not permitir_duplicata:
                 erros.append("A edição criaria uma entrada duplicada "
                              "(mesmo nome e autor de outra entrada)")
     if erros:
@@ -789,279 +643,211 @@ def editar_entrada(id_buscado, alteracoes, salvar=True,
             erros.append("Edição aplicada em memória, mas o "
                          "salvamento no arquivo falhou")
     return resposta(True, deepcopy(copia), erros,
+                    [e.get("id") for e in duplicatas],
                     salvo_no_arquivo=salvou_no_arquivo)
 
 
-# Função para inserir novos dados em dados.json
-def inserir_dados():
-    """Cria e insere nos dados uma nova entrada.
+# Definindo a função de inserção de uma entrada, sem interação
+def inserir_entrada(entrada, salvar=False, permitir_duplicata=False):
+    """Insere uma entrada nova em `dados`, sem interação.
 
-    Não permite saída da função até seu final."""
-    # Input dos dados a serem registrados
-    nome = input("Insira o nome do livro: ")
-    autor = input("Insira o autor do livro: ")
-    # Inputs de tags individuais sequencialmente
-    tags = []
-    print("Insira uma tag por vez")
-    while True:
-        tag = input("Insira uma tag (Enter para sair): ")
-        if tag == "":
-            break
-        tags.append(tag)  # Adiciona uma tag por vez na lista
-    print("Cadastre as datas de leitura em formato ISO (AAAA-MM-DD). "
-          "Pressione Enter para pular qualquer etapa.")
-    leituras = []
-    while True:
-        leitura = {}
-        inicio = inserir_data(
-            input("Insira quando iniciou a leitura do livro: "))
-        if inicio is not None:
-            leitura["inicio"] = para_json(inicio)
-        pausas = []
-        while True:
-            interrompido = inserir_data(
-                input("Insira quando interrompeu a leitura do livro: "))
-            if interrompido is None:
-                break
-            pausa = {"interrompido": para_json(interrompido)}
-            retornado = inserir_data(
-                input("Insira quando retornou a leitura do livro: "))
-            if retornado is not None:
-                pausa["retornado"] = para_json(retornado)
-            pausas.append(pausa)
-            if retornado is None:
-                break
-        if pausas:
-            leitura["pausas"] = pausas
-        fim = inserir_data(
-            input("Insira quando finalizou a leitura do livro: "))
-        if fim is not None:
-            leitura["fim"] = para_json(fim)
-        if not leitura:
-            break
-        leituras.append(leitura)
-        continuar = True
-        while True:
-            outra = input("Deseja cadastrar outra leitura deste livro(s/n)?: ")
-            if outra in ("s", "y"):
-                break
-            elif outra == "n":
-                continuar = False
-                break
-            else:
-                print("Resposta inválida.")
-        if not continuar:
-            break
+    Parâmetros:
+        entrada: dicionário com a entrada a criar, no mesmo
+            esquema do arquivo de dados. ``nome`` e
+            ``autor`` são obrigatórios (textos não vazios).
+            ``tags`` é opcional: ausente ou None significa
+            nenhuma tag; texto único vale como lista de
+            uma tag, e valem as mesmas formas da edição,
+            aplicadas sobre a lista vazia (itens repetidos
+            são eliminados, ignorando caixa e espaços nas
+            pontas). ``leituras`` é opcional: ausente ou
+            None significa nenhuma leitura; quando presente,
+            deve ser uma lista de objetos completos, cada
+            um com ``inicio``/``fim`` opcionais (texto
+            AAAA-MM-DD, None ou ausente) e ``pausas``
+            opcional, lista de objetos com ``interrompido``
+            obrigatório e ``retornado`` opcional, nas
+            mesmas condições. Pode haver leitura nova
+            mesmo sem a anterior ter ``fim``; a ordem
+            cronológica entre os fatos continua conferida
+            na validação. ``id`` não pode ser informado:
+            é gerado aqui, como UUIDv7. Campo desconhecido
+            é erro.
+        salvar: quando verdadeiro, chama
+            ``salvar_modificacoes()`` depois de inserir e
+            tirar o snapshot. O padrão é não salvar: a
+            persistência é decisão separada de quem chama,
+            no mesmo processo, via
+            ``salvar_modificacoes()``.
+        permitir_duplicata: duplicata é o mesmo
+            nome+autor normalizados (sem caixa e sem
+            espaços nas pontas) de outra entrada. Ela é
+            sempre verificada e sempre reportada em
+            ``ids_das_entradas_duplicadas``; com este
+            parâmetro falso (padrão), a inserção é
+            rejeitada; verdadeiro, ela prossegue mesmo
+            com duplicata encontrada.
 
-    # Preparando inserção de dados
-    # Só entram no registro os campos que receberam algum valor.
-    insercao: dict = {"id": str(uuid.uuid7()), "nome": nome, "autor": autor}
-    if tags:
-        insercao["tags"] = tags
-    if leituras:
-        insercao["leituras"] = leituras
+    A entrada recebida não é alterada nem referenciada:
+    a candidata é montada sobre cópias, normalizada e
+    validada por inteiro (`validar_entrada`); só então é
+    acrescentada a `dados`, seguida de um snapshot. Em
+    caso de erro, nada muda em `dados` e nenhum snapshot
+    é criado.
 
-    erros = validar_entrada(insercao)
-    while erros:
-        print("Dados inválidos:")
-        for erro in erros:
-            print(f"- {erro}")
-        corrigir = True
-        while True:
-            resposta = input("Deseja corrigir os dados inseridos(s/n)?: ")
-            if resposta in ("s", "y"):
-                break
-            elif resposta == "n":
-                corrigir = False
-                break
-            else:
-                print("Resposta inválida.")
-        if not corrigir:
-            print("Inserção cancelada.")
-            return
-        corrigir_datas(insercao)
-        erros = validar_entrada(insercao)
+    Retorno: {"aplicado_em_memoria", "salvo_no_arquivo",
+    "id_da_entrada", "entrada_resultante",
+    "mensagens_de_erro", "ids_das_entradas_duplicadas"}.
+    "id_da_entrada" é o UUIDv7 gerado, ou None em caso de
+    erro. "entrada_resultante" é a cópia esparsa da
+    entrada inserida — exatamente a forma que o
+    salvamento gravaria, sem os campos não informados —
+    ou None em caso de erro. "mensagens_de_erro" vem
+    vazia no sucesso, salvo falha de salvamento com
+    ``salvar`` verdadeiro, caso em que a inserção
+    permanece aplicada em memória."""
 
-    duplicatas = encontrar_duplicatas(insercao, dados)
-    while duplicatas:
-        print("\nJá existe(m) entrada(s) com o mesmo nome e autor:")
-        for i, duplicata in enumerate(duplicatas, 1):
-            print(f"\nEntrada existente {i}:")
-            imprimir_entrada(duplicata)
-            print(f"Registrado em: {data_de_registro(duplicata)}")
-        while True:
-            resposta = input(
-                "\nManter a inserção mesmo duplicada? "
-                "(s prosseguir, n cancelar, c corrigir nome/autor): ")
-            if resposta == "s":
-                break
-            elif resposta == "n":
-                print("Inserção cancelada.")
-                return
-            elif resposta == "c":
-                corrigir_identidade(insercao)
-                break
-            else:
-                print("Resposta inválida.")
-        if resposta == "s":
-            break
-        duplicatas = encontrar_duplicatas(insercao, dados)
+    def resposta(aplicado_em_memoria, id_da_entrada, valor,
+                 mensagens_de_erro, ids_duplicadas=(),
+                 salvo_no_arquivo=False):
+        return {"aplicado_em_memoria": aplicado_em_memoria,
+                "salvo_no_arquivo": salvo_no_arquivo,
+                "id_da_entrada": id_da_entrada,
+                "entrada_resultante": esparsar(valor)
+                if valor is not None else None,
+                "mensagens_de_erro": list(mensagens_de_erro),
+                "ids_das_entradas_duplicadas": list(ids_duplicadas)}
 
-    # Confirmando se os dados estão corretos diretamente com o usuário e os inserido caso estejam
-    while True:
-        print(f"Os dados que serão cadastrados são:\n")
-        imprimir_entrada(insercao)
-        confirmacao_insercao = input("\nEsses dados inseridos estão corretos(s/n)?: ")
-        if confirmacao_insercao in ("s", "y"):  # or não é aplicável - criaria um truthy
-            dados.append(insercao)
-            print(f"O livro {insercao['autor']} - {insercao['nome']} foi inserido com sucesso.\n")
-            criar_snapshot(dados, snapshots)
-            print(mensagem_salvar)
-            break
-        elif confirmacao_insercao == "n":
-            print("Inserção cancelada.")  # Posso criar algo melhor para editar o que
-            # foi inserido caso a resposta seja "n"
-            break
-        else:  # Cobre o caso de respostas vazias; como em um enter acidental
-            print("Resposta inválida.")
+    if not isinstance(entrada, dict):
+        return resposta(False, None, None,
+                        ["Entrada deve ser um objeto (dict)"])
+    erros = []
+    if "id" in entrada:
+        erros.append("id: o identificador é gerado pela "
+                     "inserção e não pode ser informado")
+    for campo in sorted(set(entrada)
+                        - {"nome", "autor", "tags", "leituras",
+                           "id"}, key=str):
+        erros.append(f"entrada: campo desconhecido: {campo}")
+    for campo in ("nome", "autor"):
+        valor = entrada.get(campo)
+        if not isinstance(valor, str) or not valor.strip():
+            erros.append(f"{campo}: texto não vazio obrigatório")
+    tags = _aplicar_tags([], entrada.get("tags"), "tags", erros)
+    leituras_brutas = entrada.get("leituras")
+    if leituras_brutas is None:
+        leituras = []
+    elif not isinstance(leituras_brutas, list):
+        erros.append("leituras: esperado uma lista de leituras")
+        leituras = []
+    else:
+        for i, item in enumerate(leituras_brutas):
+            _validar_nova_leitura(item, f"leituras[{i}]", erros)
+        leituras = deepcopy(leituras_brutas)
+    if erros:
+        return resposta(False, None, None, erros)
+    candidata = {"id": str(uuid.uuid7()),
+                 "nome": entrada["nome"],
+                 "autor": entrada["autor"],
+                 "tags": tags, "leituras": leituras}
+    normalizar_entradas([candidata])
+    erros = validar_entrada(candidata)
+    duplicatas = (encontrar_duplicatas(candidata, dados)
+                  if not erros else [])
+    ids_duplicadas = [e.get("id") for e in duplicatas]
+    if duplicatas and not permitir_duplicata:
+        erros.append("A inserção criaria uma entrada duplicada "
+                     "(mesmo nome e autor de outra entrada)")
+    if erros:
+        return resposta(False, None, None, erros, ids_duplicadas)
+    dados.append(candidata)
+    criar_snapshot(dados, snapshots)
+    salvou_no_arquivo = False
+    if salvar:
+        salvou_no_arquivo = salvar_modificacoes()
+        if not salvou_no_arquivo:
+            erros.append("Inserção aplicada em memória, mas o "
+                         "salvamento no arquivo falhou")
+    return resposta(True, candidata["id"], deepcopy(candidata),
+                    erros, ids_duplicadas,
+                    salvo_no_arquivo=salvou_no_arquivo)
 
 
-# Selecionando e removendo uma entrada dos dados
-def remover_dados():
-    """Remove uma ou mais entradas dos dados JSON.
+# Definindo a função de remoção de uma entrada, sem interação
+def remover_entrada(id_buscado, salvar=False):
+    """Remove de `dados` a entrada com o id dado, sem interação.
 
-    Solicita individualmente diversos livros para a remoção, procura matches com os dados, retorna a entradas
-    encontradas e as não encontradas, solicita confirmação para a remoção dos encontrados, remove e cria um snapshot.
-    Caso nenhum input seja entregue, nenhum alvo seja encontrado ou o usuário negue a remoção, a função é encerrada.
+    Quem chama deve antes localizar a entrada pretendida,
+    por exemplo com `pesquisar_entrada()`, e informar o
+    seu id. A comparação ignora caixa e espaços nas
+    pontas, como na edição. Remove uma única entrada por
+    chamada; duplicata de nome+autor com outro id não
+    impede a remoção, porque o id identifica exatamente
+    uma entrada.
 
-    Limitações conhecidas:
-    - Não existe funcionalidade para alterar os alvos após input
-    - Ids repetidos por edição manual do JSON fazem a remoção
-      pelo id atingir a primeira ocorrência com aquele id"""
+    Caso o id seja inválido (não texto ou vazio), não seja
+    encontrado ou esteja duplicado na coleção, nada é
+    removido e nenhum snapshot é criado. Com id duplicado,
+    nenhum dos dois é removido: a operação é recusada com
+    os índices das ocorrências na mensagem de erro.
 
-    # Criação dos alvos para remoção
-    alvos = []  # Lista de critérios de pesquisa
-    print("\nDigite nome e/ou autor do livro a ser removido, "
-          "um alvo por vez.")
-    print("Deixe um campo em branco para pesquisar só pelo outro; "
-          "os dois em branco encerram a inserção de alvos.\n")
-    while True:
-        nome = input("Insira o nome do livro a ser removido "
-                     "(Enter vazio se for usar só o autor): ")
-        autor = input("Insira o autor do livro a ser removido "
-                      "(Enter vazio se for usar só o nome): ")
-        if nome == "" and autor == "":
-            break
-        alvos.append({"nome": nome, "autor": autor})
+    Parâmetro ``salvar``: quando verdadeiro, chama
+    ``salvar_modificacoes()`` depois de remover e tirar o
+    snapshot. O padrão é não salvar: a persistência é
+    decisão separada de quem chama, no mesmo processo,
+    via ``salvar_modificacoes()``.
 
-    # Procura dos alvos dentro dos dados existentes
-    encontrado = []  # Lista de dicionários
-    nao_encontrado = []  # Lista comum
-    pulados = []  # Nomes encontrados, mas não selecionados
-    ids_selecionados = []
-    for alvo in alvos:
-        rotulo = " - ".join(
-            parte for parte in (alvo["autor"], alvo["nome"]) if parte)
-        candidatas = [
-            livro for livro in pesquisar_entrada(
-                nome=alvo["nome"], autor=alvo["autor"], entradas=dados)
-            if livro.get("id") not in ids_selecionados]
-        if not candidatas:
-            nao_encontrado.append(rotulo)
-            continue
-        if len(candidatas) == 1:
-            escolhida = candidatas[0]
-        else:
-            print(f"\nForam encontradas {len(candidatas)} entradas "
-                  f"para \"{rotulo}\":")
-            chaves = [(c.get("nome", "").strip().casefold(),
-                       c.get("autor", "").strip().casefold())
-                      for c in candidatas]
-            for numero, candidata in enumerate(candidatas, 1):
-                if chaves.count(chaves[numero - 1]) > 1:
-                    print(f"\nCandidato {numero}:")
-                    imprimir_entrada(candidata)
-                    print(f"Registrado em: {data_de_registro(candidata)}")
-                else:
-                    print(f'{numero}. {candidata["autor"]} - '
-                          f'{candidata["nome"]} (registrado em '
-                          f'{data_de_registro(candidata)})')
-            numero = 0
-            while True:
-                escolha = input(
-                    "\nQual candidato deseja remover? (número; "
-                    "Enter pula este alvo; cancelar encerra tudo): "
-                ).strip().casefold()
-                if escolha == "":
-                    break
-                if escolha == "cancelar":
-                    print("Remoção cancelada.")
-                    return
-                try:
-                    numero = int(escolha)
-                except ValueError:
-                    print("Resposta inválida.")
-                    continue
-                if 1 <= numero <= len(candidatas):
-                    break
-                print("Resposta inválida.")
-            if escolha == "":
-                pulados.append(rotulo)
-                continue
-            escolhida = candidatas[numero - 1]
-        ids_selecionados.append(escolhida.get("id"))
-        encontrado.append({"id": escolhida.get("id"),
-                           "autor": escolhida["autor"],
-                           "nome": escolhida["nome"]})
+    Retorno: {"aplicado_em_memoria", "salvo_no_arquivo",
+    "id_da_entrada", "entrada_removida",
+    "mensagens_de_erro", "ids_das_entradas_duplicadas"}.
+    "id_da_entrada" é o id recebido, como informado.
+    "entrada_removida" é a cópia esparsa da entrada
+    removida — todos os seus fatos, sem os campos não
+    informados — independente de `dados`, ou None em caso
+    de erro. "ids_das_entradas_duplicadas" é sempre
+    lista vazia nesta função, mantida para o retorno ter
+    o mesmo formato das demais operações.
+    "mensagens_de_erro" vem vazia no sucesso, salvo falha
+    de salvamento com ``salvar`` verdadeiro, caso em que
+    a remoção permanece aplicada em memória."""
 
-    # Feedback dos resultados da procura
-    cont_remocoes = 0  # Contagem de livros removidos
-    if len(encontrado) > 0:  # Pelo menos um encontrado
-        print("Foram encontrados os livros:")
-        for e_livro in encontrado:
-            print(f'- {e_livro["autor"]} - {e_livro["nome"]} '
-                  f'(registrado em {data_de_registro(e_livro)})')
-    if len(nao_encontrado) > 0:  # Pelo menos um não encontrado
-        print("\nNÃO foram encontrados os livros:")
-        for ne_livro in nao_encontrado:  # Utiliza o nome com a capitalização do usuário
-            print(f"- {ne_livro}")
-    if len(pulados) > 0:  # Encontrados, mas não selecionados
-        print("\nEntradas encontradas, mas não selecionadas:")
-        for p_livro in pulados:
-            print(f"- {p_livro}")
-    if len(encontrado) == 0:  # Nenhum selecionado, fim de operação
-        print("Nenhuma entrada selecionada para remoção. "
-              "Operação encerrada.")
-        return
+    def resposta(aplicado_em_memoria, valor, mensagens_de_erro,
+                 salvo_no_arquivo=False):
+        return {"aplicado_em_memoria": aplicado_em_memoria,
+                "salvo_no_arquivo": salvo_no_arquivo,
+                "id_da_entrada": id_buscado,
+                "entrada_removida": esparsar(valor)
+                if valor is not None else None,
+                "mensagens_de_erro": list(mensagens_de_erro),
+                "ids_das_entradas_duplicadas": []}
 
-    # Confirmação e remoção dos alvos encontrados
-    while True:
-        seguir = input("Deseja prosseguir com a remoção dos livros encontrados (s/n)?")
-        if seguir in ("s", "y"):
-            for id_alvo in ids_selecionados:
-                indice = encontrar_indice_por_id(id_alvo, dados)
-                if indice is None:
-                    continue
-                removida = dados.pop(indice)
-                cont_remocoes += 1
-                print(f'O livro {removida["autor"]} - '
-                      f'{removida["nome"]} foi removido com sucesso.')
-            break
-        elif seguir == "n":
-            print("Remoção cancelada.")
-            return
-        else:  # Cobre o caso de respostas vazias; como em um enter acidental
-            print("Resposta inválida.")
-
-    # Mensagens finais e criação de snapshot automático
-    if len(alvos) == 1:  # Em caso de remoção única
-        print(f"\nO processo de remoção foi concluído e "
-              f"{cont_remocoes} de {len(alvos)} livro foi removido.\n")
-    elif len(alvos) > 1:  # Em caso de diversos alvos
-        print(f"\nO processo de remoção foi concluído e "
-              f"{cont_remocoes} de {len(alvos)} livros foram removidos.\n")
-    criar_snapshot(dados, snapshots)  # Snapshot criado após as modificações
-    print(mensagem_salvar)
+    if not isinstance(id_buscado, str) or not id_buscado.strip():
+        return resposta(False, None,
+                        [f"Id inválido para remoção: "
+                         f"{id_buscado!r}"])
+    encontradas = _encontrar_ocorrencias_por_id(id_buscado, dados)
+    if not encontradas:
+        return resposta(False, None,
+                        [f"Entrada não encontrada para o id: "
+                         f"{id_buscado}"])
+    if len(encontradas) > 1:
+        indices = [i for i, _ in encontradas]
+        return resposta(False, None,
+                        [f"Id duplicado na coleção nos índices: "
+                         f"{indices}"])
+    indice, atual = encontradas[0]
+    removida = deepcopy(atual)
+    dados.pop(indice)
+    criar_snapshot(dados, snapshots)
+    erros = []
+    salvou_no_arquivo = False
+    if salvar:
+        salvou_no_arquivo = salvar_modificacoes()
+        if not salvou_no_arquivo:
+            erros.append("Remoção aplicada em memória, mas o "
+                         "salvamento no arquivo falhou")
+    return resposta(True, removida, erros,
+                    salvo_no_arquivo=salvou_no_arquivo)
 
 
 # Definindo a função de remoção de valores vazios para o arquivo

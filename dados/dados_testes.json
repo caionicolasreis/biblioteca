@@ -228,7 +228,7 @@
   },
   {
     "id": "01a29f1b-ba5c-74db-93c8-8fae43a7a247",
-    "nome": "Segunda leitura antes do fim",
+    "nome": "Segunda leitura sem fim da primeira",
     "autor": "Autor Teste",
     "tags": [
       "debugging"
@@ -429,5 +429,31 @@
         ]
       }
     ]
+  },
+  {
+    "id": "01a29f1b-ba5c-74db-93c8-8fba00000001",
+    "nome": "Nova leitura com pausa aberta na anterior",
+    "autor": "Autor Teste",
+    "tags": [
+      "debugging"
+    ],
+    "leituras": [
+      {
+        "inicio": "2026-01-01",
+        "pausas": [
+          {
+            "interrompido": "2026-01-10"
+          }
+        ]
+      },
+      {
+        "inicio": "2026-02-01"
+      }
+    ]
+  },
+  {
+    "id": "01a29f1b-ba5c-74db-93c8-8fba00000002",
+    "nome": "Sem tags e sem leituras",
+    "autor": "Autor Teste"
   }
 ]
